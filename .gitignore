@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+*.db
+.idea/
+.vscode/
+outbox/
+reports_files/
+backups/
+uploads/
+
+# Үлкен және уақытша файлдар (бейне GitHub Release-те)
+*.mp4
+docs/_to_delete/
+~$*
+.claude/
+docs/Жеке_есеп_Frontend_Турарбек_Нурасыл.docx
