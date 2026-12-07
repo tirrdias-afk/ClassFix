@@ -51,7 +51,7 @@ def vgradient(p: QPainter, w, h, stops):
 
 
 def stars(p: QPainter, w, h, t, count, color, seed=1, twinkle=True):
-    rnd = random.Random(seed)
+    rnd = random.Random(seed)  # nosec B311 — безендіру/ЖИ үшін, криптография емес
     p.setPen(Qt.PenStyle.NoPen)
     for _ in range(count):
         x, y = rnd.random() * w, rnd.random() * h
@@ -106,7 +106,7 @@ def paint_neon(p, w, h, c, t, anim):
 
 def paint_minecraft(p, w, h, c, t, anim):
     dark = c["mode"] == "dark"
-    rnd = random.Random(7)
+    rnd = random.Random(7)  # nosec B311 — безендіру/ЖИ үшін, криптография емес
     px = 8  # «пиксель» өлшемі
     if dark:  # үңгір: қараңғы тас
         p.fillRect(QRectF(0, 0, w, h), C(c["bg"]))
@@ -140,7 +140,7 @@ def paint_minecraft(p, w, h, c, t, anim):
                 col = rnd.choice(dirt)
             p.fillRect(QRectF(x, y, px, px), C(col))
     if anim:  # жоғары ұшатын тәжірибе шарлары
-        orbs = random.Random(3)
+        orbs = random.Random(3)  # nosec B311 — безендіру/ЖИ үшін, криптография емес
         for _ in range(18):
             ox, speed, phase = orbs.random() * w, orbs.uniform(18, 40), orbs.random() * 100
             oy = ground - ((t * speed + phase) % max(ground, 1))
@@ -160,7 +160,7 @@ def paint_anime(p, w, h, c, t, anim):
     p.setPen(rpen(C("#3B1F2A" if dark else "#6B3B4A", 200), 5))
     p.setBrush(Qt.BrushStyle.NoBrush)
     p.drawPath(branch)
-    rnd = random.Random(5)
+    rnd = random.Random(5)  # nosec B311 — безендіру/ЖИ үшін, криптография емес
     for i in range(14):  # бұтақтағы гүлдер
         pt = branch.pointAtPercent(i / 13)
         fx, fy = pt.x() + rnd.uniform(-14, 14), pt.y() + rnd.uniform(-10, 14)
@@ -228,7 +228,7 @@ def paint_assassin(p, w, h, c, t, anim):
             p.setPen(rpen(C(c["text"], 150), 2.2))
             p.drawPath(bird)
     if anim:  # ауадағы шаң
-        rnd = random.Random(11)
+        rnd = random.Random(11)  # nosec B311 — безендіру/ЖИ үшін, криптография емес
         p.setPen(Qt.PenStyle.NoPen)
         for _ in range(40):
             x = (rnd.random() * w + t * rnd.uniform(4, 14)) % w
@@ -243,7 +243,7 @@ def paint_witcher(p, w, h, c, t, anim):
     if dark:
         blob(p, w * 0.5, h * 0.45, max(w, h) * 0.7, mix(c["bg"], c["primary"], 0.25), 120)
     else:  # пергамент дақтары
-        rnd = random.Random(9)
+        rnd = random.Random(9)  # nosec B311 — безендіру/ЖИ үшін, криптография емес
         for _ in range(int(w * h / 1500)):
             p.fillRect(QRectF(rnd.random() * w, rnd.random() * h, 2, 2), C("#7A5A2A", 25))
     if anim:  # жылжып жүрген тұман
@@ -277,7 +277,7 @@ def paint_witcher(p, w, h, c, t, anim):
     p.drawRect(QRectF(8, 8, w - 16, h - 16))
     p.drawRect(QRectF(13, 13, w - 26, h - 26))
     if anim:  # жоғары ұшқан ұшқындар
-        rnd = random.Random(4)
+        rnd = random.Random(4)  # nosec B311 — безендіру/ЖИ үшін, криптография емес
         p.setPen(Qt.PenStyle.NoPen)
         for _ in range(28):
             x0, speed, phase = rnd.random() * w, rnd.uniform(15, 45), rnd.random() * h
@@ -292,8 +292,8 @@ def paint_cyberpunk(p, w, h, c, t, anim):
     yellow, cyan = c["primary"], c["accent"]
     p.fillRect(QRectF(0, 0, w, h), C(c["bg"]))
     # Қала силуэті және жарықтанған терезелер
-    rnd = random.Random(21)
-    flick = random.Random(int(t * 2) if anim else 0)
+    rnd = random.Random(21)  # nosec B311 — безендіру/ЖИ үшін, криптография емес
+    flick = random.Random(int(t * 2) if anim else 0)  # nosec B311 — безендіру/ЖИ үшін, криптография емес
     x = 0
     while x < w:
         bw, bh = rnd.randint(30, 80), rnd.uniform(0.15, 0.45) * h
@@ -304,7 +304,7 @@ def paint_cyberpunk(p, w, h, c, t, anim):
                     p.fillRect(QRectF(wx, wy, 4, 5), C(rnd.choice([yellow, cyan]), 150))
         x += bw
     if anim:  # ұшатын көліктер
-        cars = random.Random(31)
+        cars = random.Random(31)  # nosec B311 — безендіру/ЖИ үшін, криптография емес
         for _ in range(6):
             lane, speed, ph = cars.uniform(0.15, 0.6), cars.uniform(60, 160), cars.random() * w
             direction = cars.choice((1, -1))
@@ -342,7 +342,7 @@ def paint_cyberpunk(p, w, h, c, t, anim):
         p.drawLine(QPointF(cx, cy), QPointF(cx + dx * L, cy))
         p.drawLine(QPointF(cx, cy), QPointF(cx, cy + dy * L))
     # Глитч
-    g = random.Random(int(t * 6) if anim else 0)
+    g = random.Random(int(t * 6) if anim else 0)  # nosec B311 — безендіру/ЖИ үшін, криптография емес
     for _ in range(7):
         p.fillRect(QRectF(g.random() * w, g.random() * h, g.uniform(30, 200), g.uniform(2, 9)),
                    C(g.choice([yellow, cyan, "#FF2A6D"]), 110))
@@ -357,7 +357,7 @@ def paint_matrix(p, w, h, c, t, anim):
     font = QFont("MS Gothic", 12)
     p.setFont(font)
     cw, ch = 14, 16
-    rnd = random.Random(13)
+    rnd = random.Random(13)  # nosec B311 — безендіру/ЖИ үшін, криптография емес
     green = c["primary"] if dark else mix(c["primary"], "#000000", 0.45)
     for col in range(int(w // cw) + 1):
         speed, offset, length = rnd.uniform(40, 140), rnd.uniform(0, h * 2), rnd.randint(8, 26)
@@ -382,7 +382,7 @@ def paint_naruto(p, w, h, c, t, anim):
     ink = "#000000" if dark else "#3A2005"
     # Аниме «жылдамдық сызықтары»
     p.setPen(QPen(C(ink if not dark else "#FFFFFF", 16), 2))
-    rnd = random.Random(8)
+    rnd = random.Random(8)  # nosec B311 — безендіру/ЖИ үшін, криптография емес
     for _ in range(60):
         a = rnd.random() * math.tau
         r1, r2 = rnd.uniform(0.35, 0.5) * max(w, h), max(w, h)
@@ -417,7 +417,7 @@ def paint_starwars(p, w, h, c, t, anim):
         stars(p, w, h, t if anim else 0, int(w * h / 3500) + 40, "#FFFFFF", seed=2)
         if anim:  # гиперкеңістік сызықтары
             cx, cy, maxr = w / 2, h / 2, math.hypot(w, h) / 2
-            rnd = random.Random(6)
+            rnd = random.Random(6)  # nosec B311 — безендіру/ЖИ үшін, криптография емес
             for _ in range(36):
                 a, ph = rnd.random() * math.tau, rnd.random()
                 r1 = ((t * 0.35 + ph) % 1) ** 2 * maxr

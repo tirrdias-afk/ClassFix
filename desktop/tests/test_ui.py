@@ -202,9 +202,26 @@ def test_change_password_dialog_validation(qapp, api):
     assert d.message.text() == "Ескі құпиясөзді енгізіңіз"
     d.old.setText("old")
     d.new.setText("abcdef")
-    d.repeat.setText("abcdeg")
+    d.repeat.setText("abcdef")
+    d.save()
+    assert d.message.text() == "Құпиясөзде кемінде бір әріп пен бір цифр болуы керек"
+    d.new.setText("qwerty123")
+    d.repeat.setText("qwerty123")
+    d.save()
+    assert d.message.text() == "Бұл құпиясөз тым оңай, басқасын таңдаңыз"
+    d.new.setText("abcde1")
+    d.repeat.setText("abcde2")
     d.save()
     assert d.message.text() == "Құпиясөздер сәйкес келмейді"
+
+
+def test_password_problem_rules():
+    from ui.dialogs.password_dialogs import password_problem
+    assert password_problem("a1") is not None
+    assert password_problem("abcdefg") is not None
+    assert password_problem("1234567") is not None
+    assert password_problem("Password1") is not None
+    assert password_problem("Aud1toriya") is None
 
 
 # ---------- Тақырыптар ----------

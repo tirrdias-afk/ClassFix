@@ -26,7 +26,7 @@ for module in (auth, issues, rooms, stats, decision, ai, history, reports, worke
 FIELD_NAMES = {
     "full_name": "Аты-жөні",
     "email": "Электрондық пошта",
-    "password": "Құпиясөз",
+    "password": "Құпиясөз",  # nosec B105 — аударма белгісі, құпиясөз емес
     "role": "Рөл",
     "title": "Тақырып",
     "description": "Сипаттама",
@@ -44,8 +44,8 @@ FIELD_NAMES = {
     "repair_cost": "Жөндеу құны",
     "phone": "Телефон",
     "department": "Кафедра",
-    "old_password": "Ескі құпиясөз",
-    "new_password": "Жаңа құпиясөз",
+    "old_password": "Ескі құпиясөз",  # nosec B105 — аударма белгісі, құпиясөз емес
+    "new_password": "Жаңа құпиясөз",  # nosec B105 — аударма белгісі, құпиясөз емес
     "code": "Растау коды",
     "text": "Мәтін",
     "to": "Алушы",
@@ -58,11 +58,16 @@ FIELD_NAMES = {
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(request: Request, exc: RequestValidationError):
     """Енгізілген деректер қате болса, түсінікті хабарлама қайтарамыз."""
-    fields = []
+    fields, reasons = [], []
     for err in exc.errors():
         name = str(err["loc"][-1])
         fields.append(FIELD_NAMES.get(name, name))
+        # Өзіміз жазған тексеріс (мысалы, әлсіз құпиясөз) — себебін де көрсетеміз
+        if err.get("type") == "value_error":
+            reasons.append(str(err["msg"]).removeprefix("Value error, "))
     detail = "Мына өрістер қате толтырылған: " + ", ".join(dict.fromkeys(fields))
+    if reasons:
+        detail += ". " + "; ".join(dict.fromkeys(reasons))
     return JSONResponse(status_code=422, content={"detail": detail})
 
 

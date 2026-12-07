@@ -8,7 +8,8 @@
 ![PySide6](https://img.shields.io/badge/PySide6-Qt%206-41CD52?logo=qt&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-ДБ-4169E1?logo=postgresql&logoColor=white)
-![Tests](https://img.shields.io/badge/тесттер-80%20өтті-22C55E)
+[![ClassFix tests](https://github.com/tirrdias-afk/ClassFix/actions/workflows/tests.yml/badge.svg)](https://github.com/tirrdias-afk/ClassFix/actions/workflows/tests.yml)
+![Tests](https://img.shields.io/badge/тесттер-123%20өтті-22C55E)
 
 **Турарбек Нурасыл** — Frontend &nbsp;·&nbsp; **Халила Диас** — Backend
 
@@ -83,8 +84,8 @@ flowchart LR
 
 | | Рөлі | Не істеді |
 |---|---|---|
-| **Турарбек Нурасыл** | Frontend | PySide6 интерфейсі: 9 бет, 8 диалог, камера терезесі, QtCharts графиктері, 12 тақырып, 3 тіл, хабарландырулар, 41 интерфейс тесті |
-| **Халила Диас** | Backend | FastAPI, PostgreSQL схемасы мен триггерлері, JWT/bcrypt, SAW, өз ЖИ-і, шеберлер, SLA мерзімі, email, PDF/Excel есептер, 39 API тесті |
+| **Турарбек Нурасыл** | Frontend | PySide6 интерфейсі: 9 бет, 8 диалог, камера терезесі, QtCharts графиктері, 12 тақырып, 3 тіл, хабарландырулар, 42 интерфейс тесті |
+| **Халила Диас** | Backend | FastAPI, PostgreSQL схемасы мен триггерлері, JWT/bcrypt, SAW, өз ЖИ-і, шеберлер, SLA мерзімі, email, PDF/Excel есептер, 81 API/ДБ/қауіпсіздік тесті, жүктемелік тест, CI |
 
 ## 📁 Құрылым
 
@@ -98,14 +99,16 @@ ClassFix/
 │   │   ├── routers/             auth, issues, rooms, workers, stats, decision, ai, history, reports
 │   │   └── services/            ai.py (Naive Bayes + болжам), saw.py, emailer.py, report_builder.py
 │   ├── database/                schema.sql, seed.sql, queries.sql, миграциялар
-│   ├── tests/                   39 pytest тест (бөлек classfix_test базасы)
+│   ├── tests/                   81 pytest тест (бөлек classfix_test базасы), оның ішінде test_lab8_*
 │   ├── init_db.py · seed_demo.py · ai_evaluation.py
 ├── desktop/                 ← Нурасыл: PySide6
 │   ├── main.py · api_client.py · config.py · i18n.py (3 тіл)
 │   ├── assets/                  қаріптер, кейіпкерлер, фондар
 │   ├── ui/                      theme.py, decor.py, charts.py, pages/, dialogs/
-│   └── tests/                   41 интерфейс тесті
-└── docs/                    есептер, скриншоттар, анимация сценарийі
+│   └── tests/                   42 интерфейс тесті
+├── loadtest/                Locust жүктемелік тесті және нәтижелері (results/)
+├── .github/workflows/       GitHub Actions: тесттер + Bandit
+└── docs/                    есептер, ER-диаграмма (docs/database), скриншоттар
 ```
 
 ## 🚀 Бірінші рет іске қосу
@@ -148,6 +151,14 @@ cd desktop
 ..\.venv\Scripts\python -m pytest -v
 ```
 Backend тесттері негізгі базаға тимейді — бөлек `classfix_test` базасын жасайды.
+
+**№8 зертханалық жұмыс (интеграциялық, жүктемелік, қауіпсіздік тестілеуі):**
+- `backend/tests/test_lab8_api_integration.py` — CRUD, қате сұраныстар, десктоп клиенті ↔ нақты сервер ↔ ДБ
+- `backend/tests/test_lab8_database.py` — ДБ CRUD, транзакцияны кері қайтару (ROLLBACK), FK/CHECK/каскад
+- `backend/tests/test_lab8_security.py` — бос/әлсіз пароль, қате логин, 401/403, токенді қолдан жасау, SQL-инъекция, логтағы құпия
+- Жүктеме (5/20/50/100 пайдаланушы): `.venv\Scripts\python loadtest\run_scenarios.py` → `loadtest/results/`
+- Статикалық талдау: `.venv\Scripts\bandit -r backend/app desktop -x desktop/tests,backend/tests`
+- CI: әр push-та [GitHub Actions](../../actions) барлық тесттер мен Bandit-ті іске қосады
 ЖИ-ді 3 деректер жиынында тексеру: `cd backend` → `..\.venv\Scripts\python ai_evaluation.py`
 
 ## 🐘 PostgreSQL-де қарау (pgAdmin)
@@ -168,6 +179,8 @@ Backend тесттері негізгі базаға тимейді — бөле
 ## 📚 Құжаттар
 
 - [Міндетті талаптар (19 бөлім)](REQUIREMENTS.md)
+- [Деректер базасы: ER-диаграмма](docs/database/README.md)
+- [№8 зертханалық жұмыс есебі (.docx)](docs/Lab8_Есеп_ClassFix.docx)
 - Жазбаша есептер: [Frontend](docs/report_frontend.md) · [Backend](docs/report_backend.md) · [ЖИ бағалауы](docs/ai_evaluation.md)
 - [Анимациялық бейнеролик сценарийі (.docx)](docs/ClassFix_Анимация_сценарийі.docx)
 - 🎬 [Бейнеролик — Releases](../../releases/latest)

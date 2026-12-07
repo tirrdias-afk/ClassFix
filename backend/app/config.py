@@ -1,5 +1,6 @@
 """Баптаулар модулі: барлық параметрлерді .env файлынан оқиды."""
 import os
+import secrets
 
 from dotenv import load_dotenv
 
@@ -10,7 +11,11 @@ DATABASE_URL = os.getenv(
     "DATABASE_URL",
     "postgresql+psycopg://postgres:password@localhost:5432/classfix",
 )
-SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-me")
+# JWT кілті .env-те болмаса — белгілі «әдепкі» кілтті ЕМЕС, кездейсоқ кілтті аламыз:
+# әйтпесе кез келген адам кілтті біліп, әкімші токенін қолдан жасай алар еді
+# (№8 зертханалық жұмыс, Bandit/қауіпсіздік аудиті). Кемшілігі: сервер қайта
+# қосылғанда бұрынғы токендер жарамсыз болады.
+SECRET_KEY = os.getenv("SECRET_KEY") or secrets.token_urlsafe(48)
 TOKEN_EXPIRE_MINUTES = int(os.getenv("TOKEN_EXPIRE_MINUTES", "480"))
 JWT_ALGORITHM = "HS256"
 

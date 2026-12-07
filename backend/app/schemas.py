@@ -4,6 +4,20 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+# Ең жиі қолданылатын әлсіз құпиясөздер (№8 зертханалық жұмыс — қауіпсіздік тестілеуі)
+COMMON_PASSWORDS = {"123456", "1234567", "12345678", "123456789", "password", "qwerty",
+                    "qwerty1", "qwerty123", "abc123", "111111", "000000", "password1",
+                    "admin123", "123123", "1q2w3e", "1q2w3e4r", "classfix1"}
+
+
+def check_password_strength(value: str) -> str:
+    """Құпиясөзде әріп те, цифр да болуы керек және ол жиі кездесетін болмауы керек."""
+    if not any(ch.isalpha() for ch in value) or not any(ch.isdigit() for ch in value):
+        raise ValueError("Құпиясөзде кемінде бір әріп пен бір цифр болуы керек")
+    if value.lower() in COMMON_PASSWORDS:
+        raise ValueError("Бұл құпиясөз тым оңай, басқасын таңдаңыз")
+    return value
+
 
 class RegisterIn(BaseModel):
     """Тіркелу сұранысы."""
@@ -22,12 +36,14 @@ class RegisterIn(BaseModel):
             raise ValueError("Аты-жөні тым қысқа")
         return value
 
+    _strong = field_validator("password")(check_password_strength)
+
 
 class LoginIn(BaseModel):
     """Кіру сұранысы."""
 
     email: EmailStr
-    password: str
+    password: str = Field(min_length=1, max_length=128)
 
 
 class UserOut(BaseModel):
@@ -56,6 +72,8 @@ class ChangePasswordIn(BaseModel):
     old_password: str
     new_password: str = Field(min_length=6, max_length=128)
 
+    _strong = field_validator("new_password")(check_password_strength)
+
 
 class ForgotPasswordIn(BaseModel):
     email: EmailStr
@@ -65,6 +83,8 @@ class ResetPasswordIn(BaseModel):
     email: EmailStr
     code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
     new_password: str = Field(min_length=6, max_length=128)
+
+    _strong = field_validator("new_password")(check_password_strength)
 
 
 class TokenOut(BaseModel):

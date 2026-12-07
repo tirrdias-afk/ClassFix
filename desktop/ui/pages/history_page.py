@@ -13,7 +13,7 @@ from ui.widgets import (MessageLabel, format_dt, make_combo, make_input, make_ta
 ACTIONS = {
     "login": "Кіру", "logout": "Шығу", "register": "Тіркелу", "create": "Қосу", "update": "Өзгерту",
     "delete": "Жою", "status": "Мәртебе", "decision": "Шешім", "export": "Есеп",
-    "email": "Хат", "ai": "ЖИ", "password": "Құпиясөз", "password_reset": "Қалпына келтіру",
+    "email": "Хат", "ai": "ЖИ", "password": "Құпиясөз", "password_reset": "Қалпына келтіру",  # nosec B105 — аударма белгісі, құпиясөз емес
 }
 ENTITIES = {"issue": "Өтінімдер", "room": "Аудиториялар", "item": "Заттар", "report": "Есептер",
             "profile": "Профиль", "option": "Нұсқалар", "user": "Аккаунт",

@@ -6,7 +6,7 @@ from api_client import ApiClient, ApiError
 from ui.theme import glow, themed_text
 from ui.widgets import CenteredCard, MessageLabel, is_valid_email, make_input, mark_invalid
 
-MIN_PASSWORD = 6
+from ui.dialogs.password_dialogs import MIN_PASSWORD, password_problem
 
 
 class RegisterWindow(CenteredCard):
@@ -69,9 +69,10 @@ class RegisterWindow(CenteredCard):
             mark_invalid(self.email, True)
             return "Электрондық пошта форматы қате"
 
-        if len(self.password.text()) < MIN_PASSWORD:
+        problem = password_problem(self.password.text())
+        if problem:
             mark_invalid(self.password, True)
-            return f"Құпиясөз кемінде {MIN_PASSWORD} таңбадан тұруы керек"
+            return problem
 
         if self.password.text() != self.password2.text():
             mark_invalid(self.password2, True)

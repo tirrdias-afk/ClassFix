@@ -50,12 +50,10 @@ def login(data: LoginIn, db: Session = Depends(get_db)):
     """Жүйеге кіру: email мен құпиясөзді тексеріп, токен береді."""
     user = db.scalar(select(User).where(User.email == data.email.lower()))
 
-    # Пайдаланушы тіркелмеген
-    if user is None:
-        raise HTTPException(status_code=401, detail="Бұл пошта тіркелмеген")
-    # Құпиясөз қате
-    if not verify_password(data.password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Құпиясөз қате")
+    # Пошта тіркелмеген не құпиясөз қате — бірдей жауап береміз, әйтпесе
+    # шабуылдаушы қай пошталар тіркелгенін анықтай алады (user enumeration)
+    if user is None or not verify_password(data.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Пошта немесе құпиясөз қате")
     # Әкімші бұғаттаған аккаунт
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Аккаунт бұғатталған")

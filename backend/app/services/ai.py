@@ -177,7 +177,7 @@ def train_models(examples: list[dict]) -> dict:
 def cross_validate(texts: list[str], labels: list[str], folds: int = 5, seed: int = 42) -> float:
     """k-fold кросс-валидация: модельді бір бөлігінде үйретіп, қалғанында тексереміз."""
     idx = list(range(len(texts)))
-    random.Random(seed).shuffle(idx)
+    random.Random(seed).shuffle(idx)  # nosec B311 — безендіру/ЖИ үшін, криптография емес
     if len(idx) < folds:
         return 0.0
     correct = 0

@@ -1,0 +1,6 @@
+locust==2.48.0
+psutil==7.2.2
+matplotlib
+requests
+python-dotenv
+sqlalchemy

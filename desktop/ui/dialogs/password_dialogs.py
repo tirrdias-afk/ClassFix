@@ -7,6 +7,20 @@ from ui.theme import themed_text
 from ui.widgets import MessageLabel, is_valid_email, make_input, mark_invalid
 
 MIN_PASSWORD = 6
+COMMON_PASSWORDS = {"123456", "1234567", "12345678", "123456789", "password", "qwerty",
+                    "qwerty1", "qwerty123", "abc123", "111111", "000000", "password1",
+                    "admin123", "123123", "1q2w3e", "1q2w3e4r", "classfix1"}
+
+
+def password_problem(text: str) -> str | None:
+    """Құпиясөздің әлсіздігін тексеру (сервердегі ереже сияқты)."""
+    if len(text) < MIN_PASSWORD:
+        return f"Құпиясөз кемінде {MIN_PASSWORD} таңбадан тұруы керек"
+    if not any(ch.isalpha() for ch in text) or not any(ch.isdigit() for ch in text):
+        return "Құпиясөзде кемінде бір әріп пен бір цифр болуы керек"
+    if text.lower() in COMMON_PASSWORDS:
+        return "Бұл құпиясөз тым оңай, басқасын таңдаңыз"
+    return None
 
 
 def _check_new_password(new, repeat) -> str | None:
@@ -16,9 +30,10 @@ def _check_new_password(new, repeat) -> str | None:
     if not new.text():
         mark_invalid(new, True)
         return "Жаңа құпиясөзді енгізіңіз"
-    if len(new.text()) < MIN_PASSWORD:
+    problem = password_problem(new.text())
+    if problem:
         mark_invalid(new, True)
-        return f"Құпиясөз кемінде {MIN_PASSWORD} таңбадан тұруы керек"
+        return problem
     if new.text() != repeat.text():
         mark_invalid(repeat, True)
         return "Құпиясөздер сәйкес келмейді"

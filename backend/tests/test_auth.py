@@ -40,7 +40,7 @@ def test_password_is_hashed(client):
 
 
 def test_login(client, teacher):
-    assert client.post("/auth/login", json={"email": teacher["email"], "password": "wrong"}).json()["detail"] == "Құпиясөз қате"
+    assert client.post("/auth/login", json={"email": teacher["email"], "password": "wrong"}).json()["detail"] == "Пошта немесе құпиясөз қате"
     assert client.post("/auth/login", json={"email": "nobody@test.kz", "password": "x"}).status_code == 401
     r = client.post("/auth/login", json={"email": teacher["email"], "password": TEST_PASSWORD})
     assert r.status_code == 200 and r.json()["access_token"]

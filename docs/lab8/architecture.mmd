@@ -1,0 +1,30 @@
+flowchart LR
+    subgraph UI["1. Пайдаланушы интерфейсі — desktop (PySide6)"]
+        direction TB
+        P["Беттер мен диалогтар<br/>өтінімдер, кабинеттер, шеберлер,<br/>тарих, есептер, ЖИ, SAW"]
+        C["ApiClient<br/>requests + Bearer JWT"]
+        P --> C
+    end
+    subgraph API["2. Серверлік бөлік — backend (FastAPI)"]
+        direction TB
+        R["5. REST API роутерлері<br/>/auth /issues /rooms /workers<br/>/stats /ai /decision /history /reports"]
+        S["4. Авторизация модулі<br/>JWT HS256 · bcrypt · require_roles"]
+        V["6. Қауіпсіздік компоненттері<br/>Pydantic валидация · күшті пароль<br/>қате өңдеушілер · action_log"]
+        SV["Сервистер<br/>ЖИ (Naive Bayes) · SAW · SLA<br/>PDF/Excel/CSV · email"]
+        ORM["SQLAlchemy ORM<br/>сессия = транзакция"]
+        R --> S
+        R --> V
+        R --> SV
+        R --> ORM
+        SV --> ORM
+    end
+    DB[("3. Деректер қоры<br/>PostgreSQL · 16 кесте<br/>FK · CHECK · триггерлер · VIEW")]
+    FS[["Файлдар<br/>uploads/ суреттер<br/>reports_files/ · outbox/"]]
+    SMTP{{"SMTP сервері<br/>(сыртқы сервис)"}}
+    C -- "HTTP JSON :8000<br/>Authorization: Bearer" --> R
+    R -- "JSON / 4xx қате хабарламасы" --> C
+    ORM -- "SQL (psycopg)" --> DB
+    SV --> FS
+    SV -- "хат / есеп" --> SMTP
+    classDef it fill:#fee2e2,stroke:#dc2626,stroke-width:2px
+    class C,R,S,ORM,DB it

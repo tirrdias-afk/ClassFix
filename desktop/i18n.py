@@ -408,6 +408,9 @@ IT-маман|IT-специалист|IT specialist
 Тым көп қате әрекет. Жаңа код сұратыңыз|Слишком много неверных попыток. Запросите новый код|Too many wrong attempts. Request a new code
 Бұл электрондық пошта бұрын тіркелген|Эта почта уже зарегистрирована|This email is already registered
 Құпиясөз қате|Неверный пароль|Wrong password
+Пошта немесе құпиясөз қате|Неверная почта или пароль|Wrong email or password
+Құпиясөзде кемінде бір әріп пен бір цифр болуы керек|Пароль должен содержать хотя бы одну букву и одну цифру|The password must contain at least one letter and one digit
+Бұл құпиясөз тым оңай, басқасын таңдаңыз|Этот пароль слишком простой, выберите другой|This password is too easy, choose another one
 Аккаунт бұғатталған|Аккаунт заблокирован|The account is blocked
 Өтінім табылмады|Заявка не найдена|Request not found
 Критерий табылмады|Критерий не найден|Criterion not found
