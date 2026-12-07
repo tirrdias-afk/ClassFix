@@ -10,6 +10,7 @@ from i18n import tr
 from config import ROLE_NAMES
 from ui.decor import SceneWidget
 from ui.pages.ai_page import AiPage
+from ui.pages.dashboard_page import DashboardPage
 from ui.pages.history_page import HistoryPage
 from ui.pages.issues_page import IssuesPage
 from ui.pages.profile_page import ProfilePage
@@ -22,7 +23,7 @@ from ui.theme import glow, theme_manager
 from ui.widgets import make_lang_combo
 
 # Мәзір бөлімдерінің әдепкі белгішелері (кейбірін тақырып өзгертеді)
-DEFAULT_ICONS = {"issues": "📋", "stats": "📊", "ai": "🤖", "rooms": "🏫", "workers": "🧰", "history": "🕘",
+DEFAULT_ICONS = {"dashboard": "🏠", "issues": "📋", "stats": "📊", "ai": "🤖", "rooms": "🏫", "workers": "🧰", "history": "🕘",
                  "reports": "📤", "profile": "👤", "themes": "🎨"}
 
 
@@ -35,6 +36,7 @@ class MainWindow(QWidget):
 
         # --- Беттер: (кілт, атауы, бет) ---
         self.sections = [
+            ("dashboard", "Басқару тақтасы", DashboardPage(api, self.open_issues_filtered)),
             ("issues", "Өтінімдер", IssuesPage(api)),
             ("stats", "Статистика", StatsPage(api)),
             ("ai", "ЖИ талдау", AiPage(api)),
@@ -194,6 +196,16 @@ class MainWindow(QWidget):
         for i, (k, _, _) in enumerate(self.sections):
             if k == key:
                 self.open_page(i)
+
+    def open_issues_filtered(self, target: str):
+        """Басқару тақтасының карточкасынан: өтінімдер бетін тиісті сүзгімен ашу."""
+        self.open_by_key("issues")
+        page = self.issues_page
+        page.reset_filters()
+        if target in ("new", "in_progress", "resolved", "rejected", "overdue"):
+            page.filter_by_status(target)
+        elif target == "urgent":
+            page.filter_by_priority("critical")
 
     def toggle_mode(self):
         theme_manager.set_theme(mode="light" if theme_manager.mode == "dark" else "dark")

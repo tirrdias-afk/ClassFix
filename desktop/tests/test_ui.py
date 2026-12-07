@@ -89,8 +89,10 @@ def test_every_page_opens(app_window):
         mp.open_page(index)
         assert mp.pages.currentWidget() is page, key
         assert mp.nav_buttons[index].isChecked()
-    assert mp.sections[0][2].table.rowCount() == 1       # өтінімдер кестесі толды
-    assert mp.sections[1][2].grid.count() == 6           # статистикада 6 график
+    pages = {key: page for key, _, page in mp.sections}
+    assert mp.sections[0][0] == "dashboard"              # кіргенде бірінші — басқару тақтасы
+    assert pages["issues"].table.rowCount() == 1         # өтінімдер кестесі толды
+    assert pages["stats"].grid.count() == 6              # статистикада 6 график
 
 
 def test_ai_page_analyze(app_window):
@@ -98,7 +100,7 @@ def test_ai_page_analyze(app_window):
     app_window.show_main(app_window.api.user)
     mp = app_window.main_page
     mp.open_by_key("ai")
-    ai = mp.sections[2][2]
+    ai = {key: page for key, _, page in mp.sections}["ai"]
     ai.text.setPlainText("ab")
     ai.analyze()
     assert ai.message.text() == "Талдау үшін мәтін жазыңыз"
@@ -275,7 +277,7 @@ def test_i18n_translate_and_restore(qapp, api):
     w.set_user(api.user)
     w.show()
     try:
-        btn = w.nav_buttons[0]
+        btn = w.nav_buttons[[k for k, _, _ in w.sections].index("issues")]
         kk_text = btn.text()
         translator.set_language("en")
         translator.translate_tree(w)
@@ -323,6 +325,7 @@ def test_overdue_card_and_new_issue_notification(qapp, api, monkeypatch):
     api.login("admin@test.kz", "secret1")
     w = MainWindow(api)
     w.set_user(api.user)
+    w.open_by_key("issues")
     page = w.issues_page
     assert page.cards["overdue"].value.text() == "1"
     page.filter_by_status("overdue")                       # карточка → «тек мерзімі өткендер» сүзгісі
@@ -336,3 +339,54 @@ def test_overdue_card_and_new_issue_notification(qapp, api, monkeypatch):
     assert shown == ["Жаңа өтінімдер: +3"]
     w.stop_notifications()
     assert not w.poll_timer.isActive()
+
+
+# ---------- Басқару тақтасы ----------
+
+def test_dashboard_page_shows_kpis_and_tables(qapp, api):
+    from ui.main_window import MainWindow
+    api.login("admin@test.kz", "secret1")
+    w = MainWindow(api)
+    w.set_user(api.user)
+    try:
+        page = w.sections[0][2]
+        assert w.pages.currentWidget() is page                # кіргенде бірінші ашылады
+        assert ("GET", "/dashboard") in api.calls
+        assert page.kpis["open"].value.text() == "3"
+        assert page.kpis["overdue"].value.text() == "1"
+        assert page.kpis["avg_hours_30d"].value.text() == "30.5 сағ"
+        assert page.attention.rowCount() == 1 and page.attention.isVisibleTo(page)
+        assert "Мерзімі өтті" in page.attention.item(0, 5).text()
+        assert page.recent.rowCount() == 1
+        assert not page.workers_card.isHidden()              # әкімші шеберлердің жүктемесін көреді
+    finally:
+        w.stop_notifications()
+
+
+def test_dashboard_card_opens_filtered_issues(qapp, api):
+    from ui.main_window import MainWindow
+    api.login("admin@test.kz", "secret1")
+    w = MainWindow(api)
+    w.set_user(api.user)
+    try:
+        page = w.sections[0][2]
+        page.kpis["overdue"].clicked.emit("overdue")
+        assert w.pages.currentWidget() is w.issues_page
+        assert w.issues_page.overdue_only.isChecked()
+        w.open_page(0)
+        page.kpis["urgent"].clicked.emit("urgent")
+        assert w.issues_page.priority.currentData() == "critical"
+        assert not w.issues_page.overdue_only.isChecked()    # алдыңғы сүзгі тазаланды
+    finally:
+        w.stop_notifications()
+
+
+def test_dashboard_empty_attention(qapp, api, monkeypatch):
+    from conftest import DASHBOARD
+    from ui.pages.dashboard_page import DashboardPage
+    api.login("admin@test.kz", "secret1")
+    monkeypatch.setattr(api, "dashboard", lambda: dict(DASHBOARD, attention=[], workers=[]))
+    page = DashboardPage(api)
+    page.refresh()
+    assert page.attention.isHidden() and not page.attention_empty.isHidden()
+    assert page.workers_card.isHidden()                        # мұғалімге шеберлер көрсетілмейді

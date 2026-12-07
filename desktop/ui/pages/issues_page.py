@@ -227,6 +227,9 @@ class IssuesPage(QWidget):
             return
         set_combo_value(self.status, status)
 
+    def filter_by_priority(self, priority):
+        set_combo_value(self.priority, priority)
+
     def on_order_toggled(self, ascending: bool):
         self.order_btn.setText("↑" if ascending else "↓")
         self.refresh()

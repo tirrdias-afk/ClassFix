@@ -40,6 +40,15 @@ WORKERS = [{"id": 1, "full_name": "Ержан Сейітов", "specialty": "IT-
            {"id": 2, "full_name": "Арман Қасымов", "specialty": "Сантехник", "category_id": 4,
             "category": "Сантехника", "phone": None, "is_active": True}]
 ITEMS = [{"id": 7, "name": "Кран", "category_id": 4, "category": "Сантехника", "room_id": 1}]
+DASHBOARD = {
+    "kpi": {"open": 3, "new": 1, "in_progress": 2, "overdue": 1, "urgent": 2, "today": 1, "resolved_week": 4,
+            "avg_hours_30d": 30.5, "unassigned": 1},
+    "attention": [dict(ISSUE, deadline="2026-11-23T10:00:00+05:00", overdue=True)],
+    "recent": [dict(ISSUE, deadline="2026-11-23T10:00:00+05:00", overdue=True)],
+    "trend": [{"date": f"2026-11-{d:02d}", "created": d % 3, "resolved": d % 2} for d in range(7, 21)],
+    "by_status": {"new": 1, "in_progress": 2, "resolved": 6, "rejected": 1},
+    "workers": [{"id": 1, "full_name": "Ержан Сейітов", "specialty": "IT-маман", "active": 2, "resolved": 5}],
+}
 CRITERIA = [{"id": 1, "name": "Баға", "weight": 0.5, "is_benefit": False, "unit": "теңге"},
             {"id": 2, "name": "Сапа", "weight": 0.5, "is_benefit": True, "unit": "балл"}]
 
@@ -102,6 +111,8 @@ class FakeApi(ApiClient):
             return [{"id": 1, "name": "Бас ғимарат", "address": None}]
         if path == "/categories":
             return [{"id": 2, "name": "Электроника", "description": None}]
+        if path == "/dashboard":
+            return DASHBOARD
         if path == "/stats/overview":
             return STATS
         if path == "/ai/insights":

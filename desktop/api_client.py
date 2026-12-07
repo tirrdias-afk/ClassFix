@@ -105,6 +105,9 @@ class ApiClient:
 
     # ---------- Статистика және ЖИ ----------
 
+    def dashboard(self) -> dict:
+        return self.get("/dashboard")
+
     def stats(self) -> dict:
         return self.get("/stats/overview")
 

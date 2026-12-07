@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.database import Base, engine
-from app.routers import ai, auth, decision, history, issues, reports, rooms, stats, workers
+from app.routers import ai, auth, dashboard, decision, history, issues, reports, rooms, stats, workers
 
 # Кестелер жоқ болса, жасаймыз (негізгі схема — database/schema.sql)
 Base.metadata.create_all(bind=engine)
@@ -18,7 +18,7 @@ Base.metadata.create_all(bind=engine)
 app = FastAPI(title="ClassFix API", version="1.0.0")
 
 # Модульдерді (роутерлерді) қосамыз
-for module in (auth, issues, rooms, stats, decision, ai, history, reports, workers):
+for module in (auth, dashboard, issues, rooms, stats, decision, ai, history, reports, workers):
     app.include_router(module.router)
 
 
