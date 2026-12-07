@@ -36,6 +36,20 @@ def make_combo(options: dict, first: str | None = None) -> QComboBox:
     return combo
 
 
+def make_lang_combo() -> QComboBox:
+    """Тіл таңдау тізімі: қазақша / орысша / ағылшынша."""
+    from i18n import LANGUAGES, translator
+    combo = QComboBox()
+    for code, name in LANGUAGES.items():
+        combo.addItem(f"🌐  {name}", code)
+    set_combo_value(combo, translator.lang)
+    combo.currentIndexChanged.connect(lambda _i: translator.set_language(combo.currentData()))
+    translator.changed.connect(lambda lang: (combo.blockSignals(True), set_combo_value(combo, lang),
+                                             combo.blockSignals(False)))
+    combo.setToolTip("Тіл / Язык / Language")
+    return combo
+
+
 def set_combo_value(combo: QComboBox, value):
     index = combo.findData(value)
     if index >= 0:

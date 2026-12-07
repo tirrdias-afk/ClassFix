@@ -52,6 +52,7 @@ class FakeApi(ApiClient):
         self.calls: list[tuple[str, str]] = []
         self.uploaded: tuple | None = None
         self.photo_data = b""
+        self.last_id = 1
 
     def _request(self, method, path, raw=False, **kwargs):
         self.calls.append((method, path))
@@ -76,12 +77,18 @@ class FakeApi(ApiClient):
                 return {"ok": True}
             return self.photo_data
         if path == "/workers":
+            if method == "POST":
+                return {"id": 9, **body}
             cat = (kwargs.get("params") or {}).get("category_id")
-            return [w for w in WORKERS if cat is None or w["category_id"] == cat]
+            return [dict(w, active_issues=1, resolved_issues=3) for w in WORKERS
+                    if cat is None or w["category_id"] == cat]
+        if path.startswith("/workers/"):
+            return {"detail": "ok"} if method == "DELETE" else body
         if path.startswith("/issues/") and path.endswith("/options"):
             return []
         if path == "/issues/stats":
-            return {"new": 1, "in_progress": 0, "resolved": 0, "rejected": 0, "total": 1}
+            return {"new": 1, "in_progress": 0, "resolved": 0, "rejected": 0, "total": 1,
+                    "overdue": 1, "last_id": self.last_id}
         if path.startswith("/issues/"):
             return ISSUE
         if path == "/floors":

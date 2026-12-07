@@ -8,7 +8,7 @@
 ![PySide6](https://img.shields.io/badge/PySide6-Qt%206-41CD52?logo=qt&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-ДБ-4169E1?logo=postgresql&logoColor=white)
-![Tests](https://img.shields.io/badge/тесттер-74%20өтті-22C55E)
+![Tests](https://img.shields.io/badge/тесттер-80%20өтті-22C55E)
 
 **Турарбек Нурасыл** — Frontend &nbsp;·&nbsp; **Халила Диас** — Backend
 
@@ -42,7 +42,10 @@ flowchart LR
 |---|---|
 | 🔐 **Тіркеу және кіру** | bcrypt хэш, JWT токен, рөлдер (әкімші / мұғалім), құпиясөзді email-ге келген кодпен қалпына келтіру |
 | 📝 **Өтінімдер** | Корпус → Қабат → Кабинет сатылы таңдауы, іздеу, сүзгі, сұрыптау, мәртебе тарихы |
-| 🧑‍🔧 **Шеберлер** | ақау түріне қарай сүзілетін тізім: электрик, сантехник, IT-маман, желі әкімшісі, ұста… |
+| 🧑‍🔧 **Шеберлер** | ақау түріне қарай сүзілетін тізім: электрик, сантехник, IT-маман, желі әкімшісі, ұста…; «Шеберлер» беті — қосу, өзгерту, жұмыстан босату, әр шебердің жүктемесі |
+| ⏰ **Мерзім (SLA)** | басымдыққа қарай шешілу мерзімі (шұғыл — 1, жоғары — 3, орташа — 7, төмен — 14 күн); мерзімі өткендер қызылмен белгіленеді, бөлек карточка мен сүзгі |
+| 🔔 **Хабарландыру** | әкімшіге жаңа өтінім түскенде Windows хабарландыруы (әр 30 секунд тексереді) |
+| 🌐 **3 тіл** | қазақша / русский / English — бағдарлама ішінде бір батырмамен ауысады, таңдау есте сақталады |
 | 📷 **Сурет** | сынған затты камерамен түсіру немесе файлдан таңдау (JPEG/PNG, 5 МБ-қа дейін) |
 | 🤖 **Өз ЖИ-іміз** | Naive Bayes — ақау түрі мен басымдық; сызықтық регрессия — келесі айдың болжамы; ұсыныстар мен түсіндірме. 3 деректер жиынында тексерілді |
 | ⚖️ **Шешім қабылдау** | SAW әдісі: баға, мерзім, сапа, кепілдік бойынша ең тиімді жөндеу нұсқасы |
@@ -80,8 +83,8 @@ flowchart LR
 
 | | Рөлі | Не істеді |
 |---|---|---|
-| **Турарбек Нурасыл** | Frontend | PySide6 интерфейсі: 8 бет, 7 диалог, камера терезесі, QtCharts графиктері, 12 тақырып, 37 интерфейс тесті |
-| **Халила Диас** | Backend | FastAPI, PostgreSQL схемасы мен триггерлері, JWT/bcrypt, SAW, өз ЖИ-і, email, PDF/Excel есептер, 37 API тесті |
+| **Турарбек Нурасыл** | Frontend | PySide6 интерфейсі: 9 бет, 8 диалог, камера терезесі, QtCharts графиктері, 12 тақырып, 3 тіл, хабарландырулар, 41 интерфейс тесті |
+| **Халила Диас** | Backend | FastAPI, PostgreSQL схемасы мен триггерлері, JWT/bcrypt, SAW, өз ЖИ-і, шеберлер, SLA мерзімі, email, PDF/Excel есептер, 39 API тесті |
 
 ## 📁 Құрылым
 
@@ -95,13 +98,13 @@ ClassFix/
 │   │   ├── routers/             auth, issues, rooms, workers, stats, decision, ai, history, reports
 │   │   └── services/            ai.py (Naive Bayes + болжам), saw.py, emailer.py, report_builder.py
 │   ├── database/                schema.sql, seed.sql, queries.sql, миграциялар
-│   ├── tests/                   37 pytest тест (бөлек classfix_test базасы)
+│   ├── tests/                   39 pytest тест (бөлек classfix_test базасы)
 │   ├── init_db.py · seed_demo.py · ai_evaluation.py
 ├── desktop/                 ← Нурасыл: PySide6
-│   ├── main.py · api_client.py · config.py
+│   ├── main.py · api_client.py · config.py · i18n.py (3 тіл)
 │   ├── assets/                  қаріптер, кейіпкерлер, фондар
 │   ├── ui/                      theme.py, decor.py, charts.py, pages/, dialogs/
-│   └── tests/                   37 интерфейс тесті
+│   └── tests/                   41 интерфейс тесті
 └── docs/                    есептер, скриншоттар, анимация сценарийі
 ```
 

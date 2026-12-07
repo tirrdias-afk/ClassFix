@@ -189,8 +189,16 @@ class ApiClient:
 
     # ---------- Жұмысшылар ----------
 
-    def workers(self, category_id: int | None = None) -> list[dict]:
-        return self.get("/workers", category_id=category_id)
+    def workers(self, category_id: int | None = None, q: str | None = None,
+                include_inactive: bool = False) -> list[dict]:
+        return self.get("/workers", category_id=category_id, q=q,
+                        include_inactive="true" if include_inactive else None)
+
+    def save_worker(self, data: dict, worker_id: int | None = None) -> dict:
+        return self.put(f"/workers/{worker_id}", data) if worker_id else self.post("/workers", data)
+
+    def deactivate_worker(self, worker_id: int):
+        return self.delete(f"/workers/{worker_id}")
 
     # ---------- Аудиториялар, санаттар, заттар ----------
 

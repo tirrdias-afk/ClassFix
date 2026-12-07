@@ -1,9 +1,12 @@
 """Негізгі терезе (кіргеннен кейін): сол жақта мәзір, оң жақта беттер."""
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QTimer, Signal
+from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
+from PySide6.QtWidgets import QSystemTrayIcon
 from PySide6.QtWidgets import (QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton,
                                QStackedWidget, QVBoxLayout, QWidget)
 
-from api_client import ApiClient
+from api_client import ApiClient, ApiError
+from i18n import tr
 from config import ROLE_NAMES
 from ui.decor import SceneWidget
 from ui.pages.ai_page import AiPage
@@ -14,10 +17,12 @@ from ui.pages.reports_page import ReportsPage
 from ui.pages.rooms_page import RoomsPage
 from ui.pages.stats_page import StatsPage
 from ui.pages.themes_page import ThemesPage
+from ui.pages.workers_page import WorkersPage
 from ui.theme import glow, theme_manager
+from ui.widgets import make_lang_combo
 
 # Мәзір бөлімдерінің әдепкі белгішелері (кейбірін тақырып өзгертеді)
-DEFAULT_ICONS = {"issues": "📋", "stats": "📊", "ai": "🤖", "rooms": "🏫", "history": "🕘",
+DEFAULT_ICONS = {"issues": "📋", "stats": "📊", "ai": "🤖", "rooms": "🏫", "workers": "🧰", "history": "🕘",
                  "reports": "📤", "profile": "👤", "themes": "🎨"}
 
 
@@ -34,6 +39,7 @@ class MainWindow(QWidget):
             ("stats", "Статистика", StatsPage(api)),
             ("ai", "ЖИ талдау", AiPage(api)),
             ("rooms", "Аудиториялар", RoomsPage(api)),
+            ("workers", "Шеберлер", WorkersPage(api)),
             ("history", "Тарих", HistoryPage(api)),
             ("reports", "Есептер", ReportsPage(api)),
             ("profile", "Профиль", ProfilePage(api, self.on_user_changed)),
@@ -43,9 +49,11 @@ class MainWindow(QWidget):
         for _, _, page in self.sections:
             self.pages.addWidget(page)
         # Ескі кодпен үйлесімділік үшін
-        self.issues_page = self.sections[0][2]
-        self.rooms_page = self.sections[3][2]
-        self.themes_page = self.sections[7][2]
+        pages = {key: page for key, _, page in self.sections}
+        self.issues_page = pages["issues"]
+        self.rooms_page = pages["rooms"]
+        self.workers_page = pages["workers"]
+        self.themes_page = pages["themes"]
 
         # --- Бүйір мәзірі ---
         sidebar = QFrame()
@@ -90,14 +98,15 @@ class MainWindow(QWidget):
         aw.addWidget(self.art)
         side.addWidget(self.art_wrap)
 
-        # Ақ / Қара режимді жылдам ауыстыру және шығу
+        # Тіл, Ақ / Қара режимді жылдам ауыстыру және шығу
+        self.lang_combo = make_lang_combo()
         self.mode_btn = QPushButton()
         self.mode_btn.setObjectName("secondary")
         self.mode_btn.clicked.connect(self.toggle_mode)
         logout_btn = QPushButton("🚪  Аккаунттан шығу")
         logout_btn.setObjectName("danger")
         logout_btn.clicked.connect(self.logged_out.emit)
-        for b in (self.mode_btn, logout_btn):
+        for b in (self.lang_combo, self.mode_btn, logout_btn):
             wrap = QHBoxLayout()
             wrap.setContentsMargins(16, 3, 16, 3)
             wrap.addWidget(b)
@@ -112,6 +121,12 @@ class MainWindow(QWidget):
         theme_manager.changed.connect(self.update_theme_labels)
         self.update_theme_labels()
 
+        # Әкімшіге хабарландыру: әр 30 секунд сайын жаңа өтінім келді ме, тексереміз
+        self.last_issue_id = 0
+        self.tray = None
+        self.poll_timer = QTimer(self, interval=30_000)
+        self.poll_timer.timeout.connect(self.check_new_issues)
+
     def resizeEvent(self, event):
         # Терезе аласа болса — суретті жасырамыз, мәзір батырмалары сыйсын
         self.art_wrap.setVisible(self.height() >= 900)
@@ -120,6 +135,50 @@ class MainWindow(QWidget):
     def set_user(self, user: dict):
         self.on_user_changed(user)
         self.open_page(0)
+        self.last_issue_id = 0
+        if user["role"] == "admin":
+            self.check_new_issues()  # бастапқы мәнді есте сақтаймыз
+            self.poll_timer.start()
+
+    def stop_notifications(self):
+        """Аккаунттан шыққанда тексеруді тоқтатамыз."""
+        self.poll_timer.stop()
+        if self.tray:
+            self.tray.hide()
+
+    def check_new_issues(self):
+        if not self.api.token:
+            return
+        try:
+            stats = self.api.issue_stats()
+        except ApiError:
+            return  # сервер уақытша қолжетімсіз — келесі жолы тексереміз
+        last = stats.get("last_id", 0)
+        if self.last_issue_id and last > self.last_issue_id:
+            new = last - self.last_issue_id
+            self.notify(tr("Жаңа өтінімдер түсті"), tr(f"Жаңа өтінімдер: +{new}"))
+            if self.pages.currentWidget() is self.issues_page:
+                self.issues_page.refresh()
+        self.last_issue_id = last
+
+    def notify(self, title: str, text: str):
+        """Windows-тың хабарландыру аймағына (трей) хабар шығару."""
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            return
+        if self.tray is None:
+            pix = QPixmap(64, 64)
+            pix.fill(QColor(0, 0, 0, 0))
+            p = QPainter(pix)
+            p.setPen(QColor(theme_manager.palette["link"]))
+            p.setFont(QFont("Segoe UI Emoji", 36))
+            p.drawText(pix.rect(), 0x84, "⚡")  # AlignCenter
+            p.end()
+            self.tray = QSystemTrayIcon(QIcon(pix), self)
+            self.tray.setToolTip("ClassFix")
+            self.tray.messageClicked.connect(lambda: (self.window().showNormal(), self.window().activateWindow(),
+                                                      self.open_by_key("issues")))
+        self.tray.show()
+        self.tray.showMessage(title, text, QSystemTrayIcon.MessageIcon.Information, 8000)
 
     def on_user_changed(self, user: dict):
         self.user_name.setText(user["full_name"])

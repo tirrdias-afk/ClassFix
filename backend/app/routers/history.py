@@ -19,7 +19,7 @@ ACTION_NAMES = {
     "email": "Хат жіберді", "ai": "ЖИ талдауын қарады", "decision": "Шешім қабылдады",
 }
 ENTITY_NAMES = {
-    "issue": "өтінім", "room": "аудитория", "item": "зат", "user": "пайдаланушы",
+    "issue": "өтінім", "room": "аудитория", "item": "зат", "user": "пайдаланушы", "worker": "жұмысшы",
     "profile": "профиль", "report": "есеп", "option": "нұсқа", "criterion": "критерий",
     "insights": "болжам",
 }

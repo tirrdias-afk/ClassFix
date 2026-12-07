@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QLabel, QPushButton
 from api_client import ApiClient, ApiError
 from config import ALLOWED_ROLES
 from ui.theme import glow, theme_manager, themed_text
-from ui.widgets import CenteredCard, MessageLabel, is_valid_email, make_input, mark_invalid
+from ui.widgets import CenteredCard, MessageLabel, is_valid_email, make_input, make_lang_combo, mark_invalid
 
 
 class LoginWindow(CenteredCard):
@@ -52,7 +52,7 @@ class LoginWindow(CenteredCard):
 
         themed_text(self.login_btn, "Кіру")
         for widget in (title, tagline, subtitle, self.message, self.email, self.password,
-                       forgot_btn, self.login_btn, register_btn):
+                       forgot_btn, self.login_btn, register_btn, make_lang_combo()):
             self.layout_.addWidget(widget)
 
     def forgot_password(self):

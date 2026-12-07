@@ -734,7 +734,9 @@ class SceneWidget(QWidget):
             f = QFont(pal["title_font"], 7 if pal["title_font"] == "Press Start 2P" else 9)
             f.setBold(True)
             p.setFont(f)
-            text = theme.tagline.upper() if theme.upper else theme.tagline
+            from i18n import tr  # сурет астындағы жазу да таңдалған тілде
+            tagline = tr(theme.tagline)
+            text = tagline.upper() if theme.upper else tagline
             rect = QRectF(10, h - 30, w - 20, 24)
             text = p.fontMetrics().elidedText(text, Qt.TextElideMode.ElideRight, int(rect.width()))
             p.setPen(C("#000000", 200))

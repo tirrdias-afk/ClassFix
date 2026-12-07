@@ -8,6 +8,7 @@ import sys
 from PySide6.QtWidgets import QApplication, QMainWindow, QStackedWidget, QVBoxLayout
 
 from api_client import ApiClient
+from i18n import tr, translator
 from ui.decor import SceneWidget
 from ui.login_window import LoginWindow
 from ui.main_window import MainWindow
@@ -71,11 +72,12 @@ class App(QMainWindow):
         """Тіркелгеннен кейін кіру терезесіне қайтамыз, поштаны толтырып қоямыз."""
         self.login_page.reset()
         self.login_page.email.setText(email)
-        self.login_page.show_info("Тіркелу сәтті өтті! Енді жүйеге кіріңіз.")
+        self.login_page.show_info(tr("Тіркелу сәтті өтті! Енді жүйеге кіріңіз."))
         self.show_login()
 
     def on_logout(self):
         """Аккаунттан шығу: сеансты аяқтап, кіру терезесіне бағыттаймыз."""
+        self.main_page.stop_notifications()
         self.api.logout()
         self.login_page.reset()
         self.show_login()
@@ -85,6 +87,7 @@ def main():
     app = QApplication(sys.argv)
     load_fonts()           # assets/fonts ішіндегі тақырып қаріптері
     theme_manager.apply()  # сақталған тақырыпты қолдану
+    translator.install(app)  # сақталған тілді қолдану (қазақша / орысша / ағылшынша)
     window = App()
     window.show()
     sys.exit(app.exec())

@@ -1,4 +1,5 @@
 """Өтінімдер (сынған заттар туралы хабарламалар): /issues"""
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
@@ -72,6 +73,30 @@ class StatusChangeIn(BaseModel):
 
 # ---------- Көмекші функциялар ----------
 
+# Жөндеу мерзімі (SLA): басымдыққа қарай өтінім неше күнде шешілуі керек
+SLA_DAYS = {"critical": 1, "high": 3, "medium": 7, "low": 14}
+OPEN_STATUSES = ("new", "in_progress")
+
+
+def deadline_of(issue: Issue) -> datetime | None:
+    if issue.created_at is None:
+        return None
+    return issue.created_at + timedelta(days=SLA_DAYS[issue.priority])
+
+
+def is_overdue(issue: Issue) -> bool:
+    """Ашық өтінімнің мерзімі өтіп кетті ме?"""
+    deadline = deadline_of(issue)
+    return issue.status in OPEN_STATUSES and deadline is not None and datetime.now(timezone.utc) > deadline
+
+
+def overdue_condition():
+    """SQL шарты: ашық және created_at + SLA күн < қазір."""
+    days = case(*((Issue.priority == p, d) for p, d in SLA_DAYS.items()), else_=7)
+    return (Issue.status.in_(OPEN_STATUSES)
+            & (Issue.created_at + func.make_interval(0, 0, 0, days) < func.now()))
+
+
 def issue_to_dict(issue: Issue) -> dict:
     return {
         "id": issue.id,
@@ -103,6 +128,8 @@ def issue_to_dict(issue: Issue) -> dict:
         "created_at": issue.created_at,
         "updated_at": issue.updated_at,
         "resolved_at": issue.resolved_at,
+        "deadline": deadline_of(issue),
+        "overdue": is_overdue(issue),
     }
 
 
@@ -152,6 +179,8 @@ def list_issues(
     priority: Priority | None = None,
     category_id: int | None = None,
     room_id: int | None = None,
+    worker_id: int | None = None,
+    overdue: bool = False,
     sort: Literal["created_at", "priority", "status", "title", "room"] = "created_at",
     order: Literal["asc", "desc"] = "desc",
     db: Session = Depends(get_db),
@@ -186,6 +215,10 @@ def list_issues(
         stmt = stmt.where(Issue.category_id == category_id)
     if room_id:
         stmt = stmt.where(Issue.room_id == room_id)
+    if worker_id:
+        stmt = stmt.where(Issue.worker_id == worker_id)
+    if overdue:
+        stmt = stmt.where(overdue_condition())
 
     # Сұрыптау
     column = SORT_COLUMNS[sort]
@@ -203,6 +236,11 @@ def issue_stats(db: Session = Depends(get_db), user: User = Depends(get_current_
     counts = {s: 0 for s in ("new", "in_progress", "resolved", "rejected")}
     counts.update(dict(db.execute(stmt).all()))
     counts["total"] = sum(counts.values())
+    late = select(func.count()).select_from(Issue).where(overdue_condition())
+    if user.role != "admin":
+        late = late.where(Issue.reporter_id == user.id)
+    counts["overdue"] = db.scalar(late)
+    counts["last_id"] = db.scalar(select(func.max(Issue.id))) or 0  # жаңа өтінімдер туралы хабарлау үшін
     return counts
 
 

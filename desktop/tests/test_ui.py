@@ -237,3 +237,85 @@ def test_issue_form_cascade(qapp, api):
     assert d.result() == 1                                    # сақталды (accept)
     set_combo_value(d.building, None)                         # корпус алынса — бәрі тазаланады
     assert not d.floor.isEnabled() and d.room.count() == 1
+
+
+def test_i18n_translate_and_restore(qapp, api):
+    """Тіл ауыстыру: мәтіндер аударылады, қазақшаға қайтқанда бастапқы мәтін қалпына келеді."""
+    from PySide6.QtCore import QSettings
+    from i18n import tr, translator
+    from ui.main_window import MainWindow
+    assert tr("Өтінімдер", "ru") == "Заявки" and tr("Өтінімдер", "en") == "Requests"
+    assert tr("📋   ӨТІНІМДЕР", "en") == "📋   REQUESTS"          # белгіше + БАС ӘРІП
+    assert tr("Корпус *", "ru") == "Корпус *" and tr("Қабат *", "en") == "Floor *"
+    assert tr("5-қабат", "en") == "Floor 5" and tr("7-корпус · 506", "en") == "Building 7 · 506"
+    assert tr("Мына өрістер қате толтырылған: Тақырып, Басымдық", "en") == \
+        "These fields are filled in incorrectly: Title, Priority"
+    assert tr("Мүлде белгісіз мәтін", "en") == "Мүлде белгісіз мәтін"  # аудармасы жоқ — өзгеріссіз
+
+    translator.settings = QSettings("ClassFix", "DesktopTests")
+    api.login("admin@test.kz", "secret1")
+    w = MainWindow(api)
+    w.set_user(api.user)
+    w.show()
+    try:
+        btn = w.nav_buttons[0]
+        kk_text = btn.text()
+        translator.set_language("en")
+        translator.translate_tree(w)
+        assert "Requests" in btn.text()
+        assert w.issues_page.table.horizontalHeaderItem(1).text() in ("Title", "TITLE")
+        translator.set_language("kk")
+        assert btn.text() == kk_text
+    finally:
+        translator.set_language("kk")
+        w.stop_notifications()
+        w.close()
+
+
+def test_workers_page(qapp, api, monkeypatch):
+    from ui.pages.workers_page import WorkersPage
+    api.login("admin@test.kz", "secret1")
+    page = WorkersPage(api)
+    page.on_show()
+    assert page.table.rowCount() == 2 and page.add_btn.isVisibleTo(page)
+    assert page.table.item(0, 4).text() == "1" and page.table.item(0, 5).text() == "3"
+    page.edit(new=False)                                   # ешкім таңдалмаған
+    assert page.message.text() == "Алдымен шеберді таңдаңыз"
+    page.table.selectRow(0)
+    monkeypatch.setattr("ui.pages.workers_page.confirm", lambda *a: True)
+    page.deactivate()
+    assert ("DELETE", "/workers/1") in api.calls
+    assert page.message.text() == "Шебер жұмыстан босатылды"
+
+
+def test_worker_form_validation(qapp, api):
+    from ui.dialogs.worker_form import WorkerFormDialog
+    d = WorkerFormDialog(api)
+    d.save()
+    assert d.message.text() == "Шебердің аты-жөнін жазыңыз"
+    d.full_name.setText("Тест Шебер")
+    d.save()
+    assert d.message.text() == "Мамандығын жазыңыз"
+    d.specialty.setText("Электрик")
+    d.save()
+    assert d.result() == 1 and ("POST", "/workers") in api.calls
+
+
+def test_overdue_card_and_new_issue_notification(qapp, api, monkeypatch):
+    from ui.main_window import MainWindow
+    api.login("admin@test.kz", "secret1")
+    w = MainWindow(api)
+    w.set_user(api.user)
+    page = w.issues_page
+    assert page.cards["overdue"].value.text() == "1"
+    page.filter_by_status("overdue")                       # карточка → «тек мерзімі өткендер» сүзгісі
+    assert page.overdue_only.isChecked() and page.filters()["overdue"] == "true"
+    shown = []
+    monkeypatch.setattr(w, "notify", lambda title, text: shown.append(text))
+    assert w.poll_timer.isActive() and w.last_issue_id == 1
+    w.check_new_issues()                                   # жаңа өтінім жоқ — хабар жоқ
+    api.last_id = 4
+    w.check_new_issues()
+    assert shown == ["Жаңа өтінімдер: +3"]
+    w.stop_notifications()
+    assert not w.poll_timer.isActive()

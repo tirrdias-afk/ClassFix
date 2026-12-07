@@ -1,6 +1,6 @@
 """Өтінімдер беті: статистика карточкалары, іздеу, сүзгілер, сұрыптау, кесте."""
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout,
+from PySide6.QtWidgets import (QCheckBox, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout,
                                QWidget)
 
 from api_client import ApiClient, ApiError
@@ -73,6 +73,7 @@ class IssuesPage(QWidget):
             "in_progress": StatCard("Жөнделуде", "in_progress"),
             "resolved": StatCard("Жөнделді", "resolved"),
             "rejected": StatCard("Қабылданбады", "rejected"),
+            "overdue": StatCard("Мерзімі өткен", "overdue"),   # SLA: басымдыққа қарай 1/3/7/14 күн
         }
         cards_row = QHBoxLayout()
         for card in self.cards.values():
@@ -90,6 +91,8 @@ class IssuesPage(QWidget):
         self.order_btn.setToolTip("Сұрыптау бағыты: кемуі / өсуі")
         self.order_btn.setFixedWidth(44)
         self.order_btn.setCheckable(True)
+        self.overdue_only = QCheckBox("Тек мерзімі өткендер")
+        self.overdue_only.toggled.connect(self.refresh)
         reset_btn = QPushButton("Тазалау")
         reset_btn.setObjectName("link")
 
@@ -107,6 +110,7 @@ class IssuesPage(QWidget):
         filters.addWidget(self.status)
         filters.addWidget(self.priority)
         filters.addWidget(self.category)
+        filters.addWidget(self.overdue_only)
         sort_label = QLabel("Сұрыптау:")
         sort_label.setObjectName("subtitle")
         filters.addWidget(sort_label)
@@ -171,6 +175,7 @@ class IssuesPage(QWidget):
             "category_id": self.category.currentData(),
             "sort": self.sort.currentData(),
             "order": "asc" if self.order_btn.isChecked() else "desc",
+            "overdue": "true" if self.overdue_only.isChecked() else None,
         }
 
     def refresh(self):
@@ -191,14 +196,17 @@ class IssuesPage(QWidget):
         tm = theme_manager
         for status, card in self.cards.items():
             key = status or "total"
-            color = tm.status_color(status) if status else tm.palette["link"]
+            color = (tm.palette["danger"] if status == "overdue"
+                     else tm.status_color(status) if status else tm.palette["link"])
             card.set_value(self.stats.get(key, 0), color)
 
         self.table.setRowCount(len(self.issues))
         for row, issue in enumerate(self.issues):
             values = [
                 table_item(issue["id"], data=issue["id"]),
-                table_item(issue["title"], bold=True),
+                # Мерзімі өткен ашық өтінім — қызыл түспен және ⏰ белгісімен
+                table_item(("⏰ " if issue.get("overdue") else "") + issue["title"], bold=True,
+                           color=tm.palette["danger"] if issue.get("overdue") else None),
                 table_item(f"{issue['building']} · {issue['room']}"),
                 table_item(issue["category"] or "—"),
                 table_item(PRIORITY_NAMES[issue["priority"]], tm.priority_color(issue["priority"])),
@@ -214,6 +222,9 @@ class IssuesPage(QWidget):
     # ---------- Әрекеттер ----------
 
     def filter_by_status(self, status):
+        if status == "overdue":
+            self.overdue_only.setChecked(True)
+            return
         set_combo_value(self.status, status)
 
     def on_order_toggled(self, ascending: bool):
@@ -225,6 +236,9 @@ class IssuesPage(QWidget):
             combo.blockSignals(True)
             combo.setCurrentIndex(0)
             combo.blockSignals(False)
+        self.overdue_only.blockSignals(True)
+        self.overdue_only.setChecked(False)
+        self.overdue_only.blockSignals(False)
         self.search.blockSignals(True)
         self.search.clear()
         self.search.blockSignals(False)

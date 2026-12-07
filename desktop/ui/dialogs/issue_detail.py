@@ -79,6 +79,7 @@ class IssueDetailDialog(QDialog):
             ("Шебер", worker_text(issue)),
             ("Хабарлаған", f"{issue['reporter']} ({ROLE_NAMES.get(issue['reporter_role'], '')})"),
             ("Құрылған", format_dt(issue["created_at"])),
+            ("Мерзімі", format_dt(issue.get("deadline")) + ("   ⏰ Мерзімі өтті" if issue.get("overdue") else "")),
             ("Жөнделген", format_dt(issue["resolved_at"])),
             ("Жөндеу құны", f"{float(cost):,.0f} ₸".replace(",", " ") if cost is not None else "—"),
         ]

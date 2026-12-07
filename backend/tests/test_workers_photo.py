@@ -75,3 +75,55 @@ def test_photo_too_big(client, teacher, new_issue, uploads, monkeypatch):
     r = client.post(f"/issues/{new_issue['id']}/photo",
                     headers={**teacher["headers"], "Content-Type": "image/jpeg"}, content=JPEG)
     assert r.status_code == 413
+
+
+def test_worker_update_search_and_deactivate(client, admin, teacher, room_id):
+    h = admin["headers"]
+    cats = categories(client, h)
+    w = client.post("/workers", headers=h, json={"full_name": "Жаңа Шебер", "specialty": "Сантехник",
+                                                 "category_id": cats["Сантехника"], "phone": "+7 700 000 00 01"}).json()
+    # Іздеу: аты-жөні мен телефоны бойынша
+    assert [x["id"] for x in client.get("/workers", headers=h, params={"q": "Жаңа Шеб"}).json()] == [w["id"]]
+    assert any(x["id"] == w["id"] for x in client.get("/workers", headers=h, params={"q": "000 00 01"}).json())
+    # Өзгерту (тек әкімші)
+    body = {**{k: w[k] for k in ("full_name", "category_id", "phone")}, "specialty": "Бас сантехник"}
+    assert client.put(f"/workers/{w['id']}", headers=teacher["headers"], json=body).status_code == 403
+    r = client.put(f"/workers/{w['id']}", headers=h, json=body)
+    assert r.status_code == 200 and r.json()["specialty"] == "Бас сантехник"
+    # Жүктеме: шеберге өтінім берсек — active_issues өседі
+    client.post("/issues", headers=teacher["headers"], json={"room_id": room_id, "title": "Кран ағып тұр",
+                                                            "worker_id": w["id"]})
+    me = next(x for x in client.get("/workers", headers=h).json() if x["id"] == w["id"])
+    assert me["active_issues"] == 1 and me["resolved_issues"] == 0
+    # Жұмыстан босату: тізімнен шығады, бірақ include_inactive-та бар
+    assert client.delete(f"/workers/{w['id']}", headers=h).status_code == 200
+    assert all(x["id"] != w["id"] for x in client.get("/workers", headers=h).json())
+    gone = next(x for x in client.get("/workers", headers=h, params={"include_inactive": True}).json()
+                if x["id"] == w["id"])
+    assert gone["is_active"] is False
+    assert client.delete("/workers/999999", headers=h).status_code == 404
+
+
+def test_overdue_issues(client, admin, teacher, room_id):
+    from datetime import datetime, timedelta, timezone
+    from sqlalchemy import update
+    from app.database import SessionLocal
+    from app.models import Issue
+    h = admin["headers"]
+    fresh = client.post("/issues", headers=teacher["headers"],
+                        json={"room_id": room_id, "title": "Шам жанбайды", "priority": "critical"}).json()
+    old = client.post("/issues", headers=teacher["headers"],
+                      json={"room_id": room_id, "title": "Розетка істемейді", "priority": "critical"}).json()
+    assert fresh["overdue"] is False and fresh["deadline"]
+    with SessionLocal() as db:  # «шұғыл» өтінімнің мерзімі — 1 күн; 2 күн бұрын жасалған деп қоямыз
+        db.execute(update(Issue).where(Issue.id == old["id"])
+                   .values(created_at=datetime.now(timezone.utc) - timedelta(days=2)))
+        db.commit()
+    assert client.get(f"/issues/{old['id']}", headers=h).json()["overdue"] is True
+    late = [i["id"] for i in client.get("/issues", headers=h, params={"overdue": True}).json()]
+    assert old["id"] in late and fresh["id"] not in late
+    stats = client.get("/issues/stats", headers=h).json()
+    assert stats["overdue"] >= 1 and stats["last_id"] >= old["id"]
+    # Жөнделсе — мерзімі өткен болып саналмайды
+    client.patch(f"/issues/{old['id']}/status", headers=h, json={"status": "resolved"})
+    assert client.get(f"/issues/{old['id']}", headers=h).json()["overdue"] is False

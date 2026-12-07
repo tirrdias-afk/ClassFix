@@ -17,6 +17,8 @@ from PySide6.QtCore import QObject, QSettings, Signal
 from PySide6.QtGui import QColor, QFont, QFontDatabase
 from PySide6.QtWidgets import QApplication, QGraphicsDropShadowEffect, QWidget
 
+from i18n import tr, translator
+
 
 @dataclass(frozen=True)
 class Theme:
@@ -386,6 +388,15 @@ def _update_glow(widget: QWidget):
 _texts = weakref.WeakKeyDictionary()  # виджет → (бастапқы мәтін, безендіру керек пе)
 
 
+def _reapply_texts(_lang=None):
+    """Тіл ауысқанда тақырыпқа сай безендірілген мәтіндерді қайта жазу."""
+    for w in list(_texts.keys()):
+        _apply_text(w)
+
+
+translator.changed.connect(_reapply_texts)
+
+
 def themed_text(widget, text: str, decorate: bool = False):
     """Виджет мәтінін тақырыпқа сай көрсету: БАС ӘРІП, «> {}_» үлгісі, әріп аралығы.
     Тақырып ауысқанда автоматты жаңарады."""
@@ -397,6 +408,7 @@ def themed_text(widget, text: str, decorate: bool = False):
 def _apply_text(widget):
     try:
         text, decorate = _texts[widget]
+        text = tr(text)  # таңдалған тілге аударамыз
         th = theme_manager.theme
         if th.upper:
             text = text.upper()
