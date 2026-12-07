@@ -28,6 +28,8 @@ for ax, (title, series) in zip(axes.flat, charts):
         ax.bar_label(bars, fmt="%g", fontsize=8)
     ax.set_xticks(range(len(summary)), labels)
     ax.set_title(title, fontsize=11)
+    if key == "error_rate_pct":  # барлығы 0 болса да, ось 0..1% көрсетілсін
+        ax.set_ylim(0, max(1, max(s[key] for s in summary) * 1.3))
     ax.grid(axis="y", alpha=0.3)
     if len(series) > 1:
         ax.legend(fontsize=8)
@@ -51,3 +53,19 @@ for ax in (ax1, ax2):
 fig.tight_layout()
 fig.savefig(OUT / "load_resources.png", dpi=130)
 print("Графиктер:", OUT)
+
+# Оңтайландыру: 100 пайдаланушы, 1 процесс және 4 процесс (uvicorn --workers 4)
+w4_path = OUT / "summary_w4.json"
+if w4_path.exists():
+    one = [s for s in summary if s["users"] == 100][0]
+    four = json.loads(w4_path.read_text(encoding="utf-8"))[0]
+    metrics = [("avg_ms", "Орташа жауап, мс"), ("median_ms", "Медиана, мс"), ("p95_ms", "95%, мс"), ("rps", "Throughput, сұр/с")]
+    fig, axes = plt.subplots(1, 4, figsize=(12, 3.6))
+    for ax, (key, title) in zip(axes, metrics):
+        bars = ax.bar(["1 процесс", "4 процесс"], [one[key], four[key]], color=["#ef4444", "#22c55e"])
+        ax.bar_label(bars, fmt="%g", fontsize=9)
+        ax.set_title(title, fontsize=10)
+        ax.grid(axis="y", alpha=0.3)
+    fig.suptitle("100 пайдаланушы: оңтайландыруға дейін және кейін", fontsize=12)
+    fig.tight_layout()
+    fig.savefig(OUT / "load_workers.png", dpi=130)

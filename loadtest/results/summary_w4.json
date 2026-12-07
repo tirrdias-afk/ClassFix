@@ -1,0 +1,19 @@
+[
+  {
+    "scenario": 4,
+    "users": 100,
+    "workers": 4,
+    "duration_s": 180,
+    "requests": 8355,
+    "failures": 0,
+    "error_rate_pct": 0.0,
+    "rps": 46.52,
+    "avg_ms": 142.0,
+    "median_ms": 95.0,
+    "p95_ms": 460.0,
+    "max_ms": 2319.7,
+    "cpu_avg_pct": 232.0,
+    "cpu_max_pct": 474.9,
+    "ram_max_mb": 477.1
+  }
+]

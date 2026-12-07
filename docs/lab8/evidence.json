@@ -1,0 +1,162 @@
+[
+  {
+    "group": "api",
+    "name": "GET — деректерді алу",
+    "request": "GET /rooms",
+    "expected": "200",
+    "status": 200,
+    "body": "[{\"id\": 97, \"building_id\": 1, \"building\": \"1-корпус\", \"number\": \"T-500\", \"floor\": 1, \"room_type\": \"seminar\", \"capacity\": null, \"open_issues\": 1, \"total_issue..."
+  },
+  {
+    "group": "api",
+    "name": "POST — жаңа кабинет қосу",
+    "request": "POST /rooms",
+    "expected": "201",
+    "status": 201,
+    "body": "{\"id\": 100, \"building_id\": 1, \"building\": \"1-корпус\", \"number\": \"LAB8-1\", \"floor\": 1, \"room_type\": \"lecture\", \"capacity\": 25, \"open_issues\": 0, \"total_issues..."
+  },
+  {
+    "group": "api",
+    "name": "PUT — кабинетті өзгерту",
+    "request": "PUT /rooms/100",
+    "expected": "200",
+    "status": 200,
+    "body": "{\"id\": 100, \"building_id\": 1, \"building\": \"1-корпус\", \"number\": \"LAB8-2\", \"floor\": 2, \"room_type\": \"lecture\", \"capacity\": 30, \"open_issues\": 0, \"total_issues..."
+  },
+  {
+    "group": "api",
+    "name": "DELETE — кабинетті жою",
+    "request": "DELETE /rooms/100",
+    "expected": "204",
+    "status": 204,
+    "body": "(бос жауап)"
+  },
+  {
+    "group": "api",
+    "name": "Қате сұраныс: жоқ өтінім",
+    "request": "GET /issues/999999",
+    "expected": "404",
+    "status": 404,
+    "body": "{\"detail\": \"Өтінім табылмады\"}"
+  },
+  {
+    "group": "api_extra",
+    "name": "Бос дерек {}",
+    "request": "POST /rooms",
+    "expected": "400/422",
+    "status": 422,
+    "body": "{\"detail\": \"Мына өрістер қате толтырылған: Ғимарат, Нөмір\"}"
+  },
+  {
+    "group": "api_extra",
+    "name": "Қате форматтағы JSON",
+    "request": "POST /rooms",
+    "expected": "400/422",
+    "status": 422,
+    "body": "{\"detail\": \"Мына өрістер қате толтырылған: 18\"}"
+  },
+  {
+    "group": "api_extra",
+    "name": "Жоқ пайдаланушы/шебер id",
+    "request": "PUT /workers/999999",
+    "expected": "404",
+    "status": 404,
+    "body": "{\"detail\": \"Жұмысшы табылмады\"}"
+  },
+  {
+    "group": "api_extra",
+    "name": "Авторизациясыз қорғалған ресурс",
+    "request": "GET /issues",
+    "expected": "401",
+    "status": 401,
+    "body": "{\"detail\": \"Жүйеге кіру қажет\"}"
+  },
+  {
+    "group": "sec",
+    "name": "Бос пароль",
+    "request": "POST /auth/login",
+    "expected": "422 (қабылданбайды)",
+    "status": 422,
+    "body": "{\"detail\": \"Мына өрістер қате толтырылған: Құпиясөз\"}"
+  },
+  {
+    "group": "sec",
+    "name": "Қате логин (қате құпиясөз)",
+    "request": "POST /auth/login",
+    "expected": "401",
+    "status": 401,
+    "body": "{\"detail\": \"Пошта немесе құпиясөз қате\"}"
+  },
+  {
+    "group": "sec",
+    "name": "Қате логин (тіркелмеген пошта)",
+    "request": "POST /auth/login",
+    "expected": "401",
+    "status": 401,
+    "body": "{\"detail\": \"Пошта немесе құпиясөз қате\"}"
+  },
+  {
+    "group": "sec",
+    "name": "Рұқсатсыз API сұранысы (жалған токен)",
+    "request": "GET /issues",
+    "expected": "401",
+    "status": 401,
+    "body": "{\"detail\": \"Жүйеге кіру қажет\"}"
+  },
+  {
+    "group": "sec",
+    "name": "Қате деректер форматы",
+    "request": "POST /auth/login",
+    "expected": "400/422",
+    "status": 422,
+    "body": "{\"detail\": \"Мына өрістер қате толтырылған: Электрондық пошта, Құпиясөз. value is not a valid email address: An email address must have an @-sign.\"}"
+  },
+  {
+    "group": "sec",
+    "name": "Мұғалім кабинет қосады (әкімші әрекеті)",
+    "request": "POST /rooms",
+    "expected": "403",
+    "status": 403,
+    "body": "{\"detail\": \"Бұл әрекетке рұқсатыңыз жоқ\"}"
+  },
+  {
+    "group": "sec",
+    "name": "Мұғалім шеберді жұмыстан шығарады",
+    "request": "DELETE /workers/1",
+    "expected": "403",
+    "status": 403,
+    "body": "{\"detail\": \"Бұл әрекетке рұқсатыңыз жоқ\"}"
+  },
+  {
+    "group": "sec",
+    "name": "Әлсіз пароль «qwerty123»",
+    "request": "POST /auth/register",
+    "expected": "422",
+    "status": 422,
+    "body": "{\"detail\": \"Мына өрістер қате толтырылған: Құпиясөз. Бұл құпиясөз тым оңай, басқасын таңдаңыз\"}"
+  },
+  {
+    "group": "sec",
+    "name": "Тек әріптен тұратын пароль",
+    "request": "POST /auth/register",
+    "expected": "422",
+    "status": 422,
+    "body": "{\"detail\": \"Мына өрістер қате толтырылған: Құпиясөз. Құпиясөзде кемінде бір әріп пен бір цифр болуы керек\"}"
+  },
+  {
+    "group": "sec",
+    "name": "SQL-инъекция іздеуде",
+    "request": "GET /issues?q=' OR '1'='1",
+    "expected": "200, бос тізім",
+    "status": 200,
+    "body": "[]"
+  },
+  {
+    "group": "sec",
+    "name": "Тіркелу арқылы admin болу",
+    "request": "POST /auth/register",
+    "expected": "422",
+    "status": 422,
+    "body": "{\"detail\": \"Мына өрістер қате толтырылған: Рөл\"}"
+  }
+]

@@ -1,0 +1,25 @@
+=================================== FAILURES ===================================
+_ test_weak_passwords_are_rejected[Password1-тым оңай] _
+
+client = <starlette.testclient.TestClient object at 0x7cb28cbf57f0>
+password = 'Password1', reason = 'тым оңай'
+
+    @pytest.mark.parametrize("password,reason", [
+        ("12", "Құпиясөз"),                                  # тым қысқа
+        ("abcdefg", "бір әріп пен бір цифр"),                # тек әріп
+        ("12345678", "бір әріп пен бір цифр"),               # тек цифр
+        ("qwerty123", "тым оңай"),                           # жиі кездесетін
+        ("Password1", "тым оңай"),
+    ])
+    def test_weak_passwords_are_rejected(client, password, reason):
+        r = client.post("/auth/register", json={"full_name": "Әлсіз Пароль", "email": "weak@test.kz",
+                                                "password": password})
+>       assert r.status_code == 422
+E       assert 201 == 422
+E        +  where 201 = <Response [201 Created]>.status_code
+
+tests/test_lab8_security.py:128: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lab8_security.py::test_weak_passwords_are_rejected[Password1-тым оңай] - assert 201 == 422
+ +  where 201 = <Response [201 Created]>.status_code
+================== 1 failed, 80 passed, 3 warnings in 12.29s ===================
