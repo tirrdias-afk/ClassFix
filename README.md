@@ -184,7 +184,7 @@ Backend тесттері негізгі базаға тимейді — бөле
 ## 📚 Құжаттар
 
 - [Міндетті талаптар (19 бөлім)](REQUIREMENTS.md)
-- [Деректер базасы: ER-диаграмма](docs/database/README.md)
+- [Деректер базасы: архитектура және ER-диаграмма](docs/database/README.md)
 - [№8 зертханалық жұмыс есебі (.docx)](docs/Lab8_Есеп_ClassFix.docx)
 - Жазбаша есептер: [Frontend](docs/report_frontend.md) · [Backend](docs/report_backend.md) · [ЖИ бағалауы](docs/ai_evaluation.md)
 - [Анимациялық бейнеролик сценарийі (.docx)](docs/ClassFix_Анимация_сценарийі.docx)

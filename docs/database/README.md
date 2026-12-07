@@ -2,6 +2,14 @@
 
 PostgreSQL. Барлығы 16 кесте, 4 көрініс (VIEW) және 3 триггер бар. Схеманың толық SQL коды: [`backend/database/schema.sql`](../../backend/database/schema.sql).
 
+## Архитектуралық диаграмма
+
+Деректер қоры 4 деңгейден тұрады: қосымшалар → backend (ORM, қосылымдар пулы) → PostgreSQL (6 кесте тобы, триггерлер, VIEW, шектеулер) → жүргізу (миграциялар, резервтік көшірме, файлдар). Бастапқы файлы: [classfix_db_architecture.html](classfix_db_architecture.html).
+
+![ClassFix деректер қорының архитектурасы](classfix_db_architecture.png)
+
+## ER-диаграмма
+
 ![ClassFix ER-диаграммасы](classfix_erd.png)
 
 ## Кестелер

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<title>ClassFix — деректер қорының архитектурасы</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px 34px 34px; width: 1900px; background: #fff; color: #0f172a;
+         font-family: "Segoe UI", Arial, sans-serif; }
+  h1 { margin: 0; font-size: 34px; }
+  .sub { color: #475569; font-size: 18px; margin: 6px 0 22px; }
+  .layer { border: 2px solid; border-radius: 14px; padding: 14px 18px 18px; position: relative; }
+  .layer > .title { font-weight: 700; font-size: 19px; margin-bottom: 12px; letter-spacing: .2px; }
+  .layer > .title small { font-weight: 400; color: #475569; font-size: 15px; margin-left: 8px; }
+  .row { display: flex; gap: 16px; align-items: stretch; }
+  .box { border: 1.5px solid #94a3b8; border-radius: 10px; background: #fff; padding: 10px 14px; font-size: 15.5px; line-height: 1.4; }
+  .box b { font-size: 16.5px; }
+  .box .muted { color: #475569; font-size: 14px; }
+  .dashed { border-style: dashed; }
+  .arrow { display: flex; align-items: center; justify-content: center; gap: 12px; height: 54px; color: #334155; font-size: 15px; }
+  .arrow .line { width: 3px; height: 100%; background: #334155; position: relative; }
+  .arrow .line::after { content: ""; position: absolute; bottom: -2px; left: -7px; border: 8.5px solid transparent; border-top: 12px solid #334155; border-bottom: 0; }
+  .chev { align-self: center; font-size: 26px; color: #64748b; }
+
+  .app { border-color: #7c3aed; background: #f5f3ff; }
+  .acc { border-color: #2563eb; background: #eff6ff; }
+  .pg  { border-color: #0f766e; background: #f0fdfa; }
+  .ops { border-color: #b45309; background: #fffbeb; }
+
+  .db { border: 2px solid #14b8a6; border-radius: 12px; background: #fff; padding: 12px 14px 14px; flex: 1; }
+  .db > .title { font-weight: 700; font-size: 18px; margin-bottom: 10px; color: #0f766e; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .dom { border-radius: 10px; padding: 10px 12px; border: 1.5px solid; font-size: 14.5px; line-height: 1.45; }
+  .dom h3 { margin: 0 0 6px; font-size: 16px; }
+  .dom .t { font-family: Consolas, monospace; font-weight: 700; font-size: 14.5px; }
+  .dom .fk { color: #475569; font-size: 13.5px; }
+  .d-users { background: #eef2ff; border-color: #6366f1; }
+  .d-loc   { background: #ecfeff; border-color: #0891b2; }
+  .d-inv   { background: #f0fdf4; border-color: #16a34a; }
+  .d-core  { background: #fee2e2; border-color: #dc2626; border-width: 2.5px; }
+  .d-saw   { background: #fdf4ff; border-color: #c026d3; }
+  .d-log   { background: #f8fafc; border-color: #64748b; }
+  .logic { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; gap: 12px; margin-top: 12px; }
+  .lg { background: #fef9c3; border: 1.5px solid #ca8a04; border-radius: 10px; padding: 9px 12px; font-size: 14px; line-height: 1.45; }
+  .lg h4 { margin: 0 0 4px; font-size: 15.5px; }
+  .lg code { font-family: Consolas, monospace; font-size: 13.5px; }
+  .side { width: 300px; display: flex; flex-direction: column; gap: 14px; }
+  .cyl { border: 2px solid #14b8a6; border-radius: 50% / 22px; background: #fff; padding: 30px 16px 22px; text-align: center; font-size: 15px; line-height: 1.45; }
+  .cyl b { font-size: 16.5px; }
+  .legend { display: flex; gap: 22px; margin-top: 16px; font-size: 14.5px; color: #334155; flex-wrap: wrap; }
+  .legend span::before { content: ""; display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; border: 1.5px solid var(--b); background: var(--f); }
+</style>
+</head>
+<body>
+<h1>ClassFix — деректер қорының архитектурасы</h1>
+<div class="sub">PostgreSQL 16 · 16 кесте · 4 VIEW · 3 триггер + 2 функция · 12 индекс · негізгі және тест базасы</div>
+
+<!-- 1. Қосымшалар -->
+<div class="layer app">
+  <div class="title">1. Қосымшалар деңгейі <small>базаға тікелей қосылмайды — тек API арқылы</small></div>
+  <div class="row">
+    <div class="box" style="flex:1"><b>Desktop-қосымша (PySide6)</b><br><span class="muted">әкімші, мұғалім · ApiClient (requests)</span></div>
+    <div class="box dashed" style="flex:1"><b>Мобильді қосымша</b><br><span class="muted">студент · келесі кезеңде, сол API-ды қолданады</span></div>
+  </div>
+</div>
+
+<div class="arrow"><div class="line"></div><span>HTTP / JSON · Authorization: Bearer JWT</span></div>
+
+<!-- 2. Қолжетімділік -->
+<div class="layer acc">
+  <div class="title">2. Деректерге қолжетімділік деңгейі — backend <small>backend/app</small></div>
+  <div class="row">
+    <div class="box" style="flex:1.2"><b>FastAPI роутерлері</b><br><span class="muted">auth · issues · rooms · workers · stats · ai · decision · history · reports<br>JWT, рөлдер, Pydantic валидациясы</span></div>
+    <div class="chev">➜</div>
+    <div class="box" style="flex:1"><b>SQLAlchemy 2 ORM</b><br><span class="muted">models.py — 16 класс = 16 кесте<br>1 HTTP сұраныс = 1 сессия = 1 транзакция</span></div>
+    <div class="chev">➜</div>
+    <div class="box" style="flex:1"><b>Engine + қосылымдар пулы</b><br><span class="muted">pool_pre_ping · DATABASE_URL (.env)<br>драйвер: psycopg 3</span></div>
+    <div class="chev">➜</div>
+    <div class="box" style="flex:1"><b>Қателерді өңдеу</b><br><span class="muted">IntegrityError → 409<br>OperationalError → 503 · ішкі мәтін көрсетілмейді</span></div>
+  </div>
+</div>
+
+<div class="arrow"><div class="line"></div><span>SQL · TCP 5432 · транзакциялар (COMMIT / ROLLBACK)</span></div>
+
+<!-- 3. PostgreSQL -->
+<div class="layer pg">
+  <div class="title">3. PostgreSQL 16 сервері</div>
+  <div class="row">
+    <div class="db">
+      <div class="title">База «Classfix» · схема public</div>
+      <div class="grid">
+        <div class="dom d-users">
+          <h3>Пайдаланушылар және қауіпсіздік</h3>
+          <span class="t">users</span> — рөл (admin / teacher / student), bcrypt хэш<br>
+          <span class="t">password_reset_codes</span> — код хэші, мерзімі, әрекет саны<br>
+          <span class="fk">users → өтінімдер, журналдар, есептер</span>
+        </div>
+        <div class="dom d-loc">
+          <h3>Орналасу (иерархия)</h3>
+          <span class="t">buildings</span> → <span class="t">floors</span> → <span class="t">rooms</span><br>
+          корпус → қабат → кабинет («501» = 5-қабат)<br>
+          <span class="fk">UNIQUE (корпус, кабинет нөмірі) · CASCADE / RESTRICT</span>
+        </div>
+        <div class="dom d-inv">
+          <h3>Инвентарь және шеберлер</h3>
+          <span class="t">categories</span> — ақау түрлері (Электр, Сантехника…)<br>
+          <span class="t">items</span> — кабинеттегі заттар, бағасы, күйі<br>
+          <span class="t">workers</span> — шебер, мамандығы → санат
+        </div>
+        <div class="dom d-core">
+          <h3>Өтінімдер — жүйенің өзегі</h3>
+          <span class="t">issues</span> — сурет, басымдық, мәртебе, ЖИ нәтижесі, SLA<br>
+          <span class="fk">→ rooms · items · categories · users (хабарлаушы, жауапты) · workers</span><br>
+          <span class="t">issue_status_history</span> — кім, қашан, неге өзгертті
+        </div>
+        <div class="dom d-saw">
+          <h3>Шешім қабылдау (SAW)</h3>
+          <span class="t">decision_criteria</span> — баға, мерзім, сапа, кепілдік (салмақ)<br>
+          <span class="t">repair_options</span> — өтінімге жөндеу нұсқалары<br>
+          <span class="t">option_values</span> — нұсқа × критерий (құрама PK)
+        </div>
+        <div class="dom d-log">
+          <h3>Журналдар және есептер</h3>
+          <span class="t">action_log</span> — кім не істеді (JSONB)<br>
+          <span class="t">email_log</span> — жіберілген хаттар<br>
+          <span class="t">reports</span> — PDF / Excel / CSV, сүзгілері (JSONB)
+        </div>
+      </div>
+      <div class="logic">
+        <div class="lg"><h4>Триггерлер мен функциялар</h4>
+          <code>set_updated_at()</code> → users, issues<br>
+          <code>set_resolved_at()</code> → issues.status = resolved болғанда</div>
+        <div class="lg"><h4>Көріністер (VIEW) — есептер мен графиктер</h4>
+          <code>v_issues_full</code> · <code>v_stats_by_status</code><br>
+          <code>v_stats_by_room</code> · <code>v_stats_by_month</code></div>
+        <div class="lg"><h4>Тұтастық және жылдамдық</h4>
+          PK · FK (CASCADE / RESTRICT / SET NULL) · CHECK · UNIQUE · NOT NULL<br>
+          12 индекс: email, мәртебе, кабинет, күні, хабарлаушы…</div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="cyl"><b>База «classfix_test»</b><br>pytest әр іске қосуда нөлден жасайды (schema.sql + seed.sql)<br><span class="muted" style="color:#475569">жүктемелік тест те осында · негізгі базаға тимейді</span></div>
+      <div class="box"><b>Қолжетімділік</b><br><span class="muted">тек backend қосылады · құпиясөз .env-те · клиентте ДБ логині жоқ</span></div>
+      <div class="box"><b>Қарау</b><br><span class="muted">pgAdmin · database/queries.sql</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="arrow"><div class="line"></div><span>құрылым, бастапқы деректер, резервтік көшірме, файлдар</span></div>
+
+<!-- 4. Жүргізу -->
+<div class="layer ops">
+  <div class="title">4. Жүргізу және сақтау <small>backend/</small></div>
+  <div class="row">
+    <div class="box" style="flex:1"><b>database/</b><br><span class="muted">schema.sql — кестелер, триггерлер, VIEW<br>seed.sql — бастапқы деректер<br>migrate_floors.sql · migrate_workers.sql</span></div>
+    <div class="box" style="flex:1"><b>init_db.py · seed_demo.py</b><br><span class="muted">базаны жасау және демо-деректер<br>(әкімші тек осы жерде жасалады)</span></div>
+    <div class="box" style="flex:1"><b>backups/ — pg_dump</b><br><span class="muted">әр құрылымдық өзгеріс алдында<br>мысалы: _before_floors, _before_workers</span></div>
+    <div class="box" style="flex:1"><b>Файлдық қойма</b><br><span class="muted">базада тек жолы сақталады:<br>uploads/ ← issues.photo_path<br>reports_files/ ← reports.file_path</span></div>
+  </div>
+</div>
+
+<div class="legend">
+  <span style="--f:#fee2e2;--b:#dc2626">негізгі кесте (өзек)</span>
+  <span style="--f:#fef9c3;--b:#ca8a04">базадағы логика</span>
+  <span style="--f:#fff;--b:#94a3b8">компонент</span>
+  <span style="--f:#fff;--b:#94a3b8;">үзік жиек — жоспарланған</span>
+</div>
+</body>
+</html>
