@@ -409,6 +409,7 @@ IT-маман|IT-специалист|IT specialist
 Бұл электрондық пошта бұрын тіркелген|Эта почта уже зарегистрирована|This email is already registered
 Құпиясөз қате|Неверный пароль|Wrong password
 Пошта немесе құпиясөз қате|Неверная почта или пароль|Wrong email or password
+Камера модулі бұл компьютерде қолжетімсіз — суретті файлдан таңдаңыз|Модуль камеры недоступен на этом компьютере — выберите фото из файла|The camera module is not available on this computer — choose a photo from a file
 Құпиясөзде кемінде бір әріп пен бір цифр болуы керек|Пароль должен содержать хотя бы одну букву и одну цифру|The password must contain at least one letter and one digit
 Бұл құпиясөз тым оңай, басқасын таңдаңыз|Этот пароль слишком простой, выберите другой|This password is too easy, choose another one
 Аккаунт бұғатталған|Аккаунт заблокирован|The account is blocked

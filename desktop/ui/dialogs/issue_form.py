@@ -245,7 +245,11 @@ class IssueFormDialog(QDialog):
         self.message.hide()
 
     def take_photo(self):
-        from ui.dialogs.camera_dialog import CameraDialog  # камера модулі тек қажет кезде жүктеледі
+        try:  # камера модулі тек қажет кезде жүктеледі
+            from ui.dialogs.camera_dialog import CameraDialog
+        except ImportError:  # жүйеде мультимедиа кітапханалары жоқ (мысалы, Linux-та libpulse)
+            self.message.show_error("Камера модулі бұл компьютерде қолжетімсіз — суретті файлдан таңдаңыз")
+            return
         dialog = CameraDialog(self)
         if dialog.exec() and dialog.photo:
             self.set_photo(dialog.photo, "image/jpeg")
