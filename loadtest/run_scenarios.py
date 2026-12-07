@@ -29,6 +29,10 @@ PORT = 8010
 HOST = f"http://127.0.0.1:{PORT}"
 SCALE = float(os.environ.get("LOAD_SCALE", "1"))
 SCENARIOS = [(1, 5, 60), (2, 20, 120), (3, 50, 180), (4, 100, 180)]
+# Оңтайландыруды тексеру: LOAD_WORKERS=4 LOAD_ONLY=4 → тек 4-сценарий, 4 uvicorn процесімен
+WORKERS = int(os.environ.get("LOAD_WORKERS", "1"))
+ONLY = {int(x) for x in os.environ.get("LOAD_ONLY", "").split(",") if x}
+TAG = f"_w{WORKERS}" if WORKERS > 1 else ""
 EMAIL, PASSWORD = "load@test.kz", "Load12345"
 
 
@@ -41,7 +45,7 @@ def test_db_env() -> dict:
 
 def start_server(env):
     proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(PORT),
-                             "--log-level", "warning"], cwd=BACKEND, env=env)
+                             "--log-level", "warning", "--workers", str(WORKERS)], cwd=BACKEND, env=env)
     for _ in range(100):
         try:
             requests.get(HOST + "/docs", timeout=1)
@@ -83,7 +87,7 @@ def sample(proc_pid, stop, rows):
 
 def run(num, users, seconds):
     seconds = max(10, int(seconds * SCALE))
-    prefix = OUT / f"s{num}_{users}u"
+    prefix = OUT / f"s{num}_{users}u{TAG}"
     stop, rows = threading.Event(), []
     sampler = threading.Thread(target=sample, args=(server.pid, stop, rows), daemon=True)
     sampler.start()
@@ -102,7 +106,7 @@ def run(num, users, seconds):
         total = [r for r in csv.DictReader(f) if r["Name"] == "Aggregated"][0]
     reqs, fails = int(total["Request Count"]), int(total["Failure Count"])
     return {
-        "scenario": num, "users": users, "duration_s": seconds,
+        "scenario": num, "users": users, "workers": WORKERS, "duration_s": seconds,
         "requests": reqs, "failures": fails,
         "error_rate_pct": round(100 * fails / reqs, 2) if reqs else 0,
         "rps": round(float(total["Requests/s"]), 2),
@@ -121,12 +125,13 @@ if __name__ == "__main__":
     try:
         ensure_user()
         summary = []
-        for num, users, seconds in SCENARIOS:
+        for num, users, seconds in [s for s in SCENARIOS if not ONLY or s[0] in ONLY]:
             print(f"\n=== Сценарий {num}: {users} пайдаланушы ===", flush=True)
             summary.append(run(num, users, seconds))
             print(json.dumps(summary[-1], ensure_ascii=False), flush=True)
-        (OUT / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+        (OUT / f"summary{TAG}.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     finally:
         server.terminate()
         server.wait(timeout=10)
-    subprocess.run([sys.executable, str(ROOT / "loadtest" / "make_charts.py")], check=False)
+    if not TAG:
+        subprocess.run([sys.executable, str(ROOT / "loadtest" / "make_charts.py")], check=False)

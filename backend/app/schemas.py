@@ -14,7 +14,7 @@ def check_password_strength(value: str) -> str:
     """Құпиясөзде әріп те, цифр да болуы керек және ол жиі кездесетін болмауы керек."""
     if not any(ch.isalpha() for ch in value) or not any(ch.isdigit() for ch in value):
         raise ValueError("Құпиясөзде кемінде бір әріп пен бір цифр болуы керек")
-    if value.lower() in COMMON_PASSWORDS:
+    if value in COMMON_PASSWORDS:  # ӘДЕЙІ ҚАТЕ (№8, CI демо): регистр ескерілмейді
         raise ValueError("Бұл құпиясөз тым оңай, басқасын таңдаңыз")
     return value
 
